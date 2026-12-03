@@ -1,5 +1,5 @@
-// Synthetic demo scenario: a Texas restaurant group submitted to an MGA's
-// restaurant package program. All people, organizations and numbers are fictional.
+// Synthetic demo scenario: a Texas restaurant group asks its insurance agency for a
+// quote, and the agency targets an MGA's restaurant package program. All people, organizations and numbers are fictional.
 
 import type { SubmissionFacts } from "./types.ts";
 
@@ -11,7 +11,7 @@ export const FACTS: SubmissionFacts = {
   receivedDate: "2026-12-01",
   effectiveDate: "2027-01-01",
   broker: { agency: "Lone Star Risk Partners", producer: "Jordan Reyes", email: "jreyes@lonestarrisk.example" },
-  insured: { name: "Whitfield Hospitality Group LLC", dba: "Riverside Kitchen" },
+  insured: { name: "Whitfield Hospitality Group LLC", dba: "Riverside Kitchen", contact: "Dana Whitfield", contactRole: "Managing Member", phone: "(512) 555-0147" },
   classOfBusiness: "full_service_restaurant",
   yearsInBusiness: 9,
   annualSales: 6_400_000,

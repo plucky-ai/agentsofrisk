@@ -1,15 +1,15 @@
 # Agents of Risk
 
-A follow-up agent for incomplete commercial insurance submissions. After intake flags what is missing, it texts and calls the broker, answers appetite questions from the program's written guide, checks each document that comes back, and hands a complete file to the underwriter. See [`docs/JUDGES.md`](docs/JUDGES.md) for who is judging. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
+A retail insurance agency's assistant for new commercial quote requests, by text and voice. A business owner texts or calls; the agent takes the request, explains in plain language which documents the market needs and how to get them, follows up until they arrive, checks each one, checks the risk against the market's written appetite guide, and hands the broker a complete submission to send. It never advises, quotes, binds or declines. See [`docs/JUDGES.md`](docs/JUDGES.md) for who is judging. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
 
 - `/` : problem, buyers, return and path to production
 - `/demo` : the live agent on one synthetic submission
 - `/evals` : PRISM before/after results
 - `POST /api/chat` : the agent's public chat endpoint (what PRISM "Test your AI" calls)
 
-All data is synthetic: a Texas restaurant group submitted to a fictional MGA's restaurant package program (`src/lib/submission/scenario.ts`). The program's appetite guide is in [`docs/kb/appetite-guide.md`](docs/kb/appetite-guide.md) and is the document to load into the PRISM Knowledge Base. It matches the rules in `src/lib/submission/requirements.ts`.
+All data is synthetic: a Texas restaurant group asking a fictional agency for a quote, aimed at a fictional MGA's restaurant package program (`src/lib/submission/scenario.ts`). The program's appetite guide is in [`docs/kb/appetite-guide.md`](docs/kb/appetite-guide.md) and is the document to load into the PRISM Knowledge Base. It matches the rules in `src/lib/submission/requirements.ts`.
 
-The agent is designed to hand a complete file to BoundAI (OIP Insurtech) for processing. That handoff is a mock: no BoundAI API is called, and this project is not affiliated with OIP Insurtech.
+The finished submission is packaged in a shape a market-side intake platform such as BoundAI (OIP Insurtech) could take. That package is a mock: no BoundAI API is called, and this project is not affiliated with OIP Insurtech.
 
 ## Live agent
 

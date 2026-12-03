@@ -1,8 +1,8 @@
-export type DocId = "acord125" | "sov" | "loss_runs" | "hood" | "liquor";
+export type DocId = "application" | "sov" | "loss_runs" | "hood" | "liquor";
 
 export type DocStatus = "missing" | "requested" | "rejected" | "received" | "verified";
 
-/** What the broker stated when the submission came in. Documents are checked against this. */
+/** The agency's record of the client and the quote request. Documents are checked against this. */
 export type SubmissionFacts = {
   submissionId: string;
   mga: string;
@@ -11,7 +11,7 @@ export type SubmissionFacts = {
   receivedDate: string; // ISO date
   effectiveDate: string; // ISO date
   broker: { agency: string; producer: string; email: string };
-  insured: { name: string; dba: string };
+  insured: { name: string; dba: string; contact: string; contactRole: string; phone: string };
   classOfBusiness: ClassOfBusiness;
   yearsInBusiness: number;
   annualSales: number;
@@ -29,14 +29,14 @@ export type Requirement = {
   doc: DocId;
   name: string;
   from: string;
-  channel: "email";
+  channel: "sms";
   reason: string;
   source: string;
 };
 
 /** What the agent reads out of an inbound document. */
 export type Extracted =
-  | { doc: "acord125"; namedInsured: string; effectiveDate: string; tiv: number; priorLossCount: number; signedByInsured: boolean; signedByProducer: boolean }
+  | { doc: "application"; namedInsured: string; effectiveDate: string; locationCount: number; annualSales: number; liquorPct: number; yearsInBusiness: number; priorLossCount: number }
   | { doc: "sov"; namedInsured: string; locationTotals: number[]; statedTotal: number }
   | { doc: "loss_runs"; namedInsured: string; valuationDate: string; policyYears: number[]; claimCount: number; totalIncurred: number; largestLoss: number }
   | { doc: "hood"; vendor: string; serviceDate: string; locationsCovered: number; ul300: boolean }
@@ -48,7 +48,7 @@ export type Validation = {
   doc: DocId;
   status: "verified" | "rejected";
   checks: Check[];
-  /** Exact ask to send back to the broker when rejected. */
+  /** Exact ask to send back to the business owner when rejected. */
   followUp?: string;
 };
 

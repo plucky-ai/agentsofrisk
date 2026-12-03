@@ -50,9 +50,9 @@ const ART: Record<FeatureArtKind, React.ReactNode> = {
     <Panel
       head="Required for this submission"
       rows={[
-        { name: "Loss runs, 5 policy years", detail: "Appetite guide §6, §7", value: "Requested by email", tone: "top" },
-        { name: "Statement of values", detail: "Appetite guide §4, §7", value: "Requested by email" },
-        { name: "Hood suppression report", detail: "Appetite guide §7", value: "Requested by email" },
+        { name: "Loss runs, 5 policy years", detail: "Appetite guide §6, §7", value: "Requested by text", tone: "top" },
+        { name: "Statement of values", detail: "Appetite guide §4, §7", value: "Requested by text" },
+        { name: "Hood suppression report", detail: "Appetite guide §7", value: "Requested by text" },
       ]}
     />
   ),
@@ -62,13 +62,13 @@ const ART: Record<FeatureArtKind, React.ReactNode> = {
       rows={[
         { name: "Loss runs", detail: `Valued more than ${LOSS_RUN_MAX_AGE_DAYS} days ago`, value: "Re-requested", tone: "top" },
         { name: "Statement of values", detail: "Locations add up to the total", value: "Verified", tone: "done" },
-        { name: "ACORD 125 application", detail: "Insured, date, signatures", value: "Verified", tone: "done" },
+        { name: "Liquor questionnaire", detail: "Business name, signature", value: "Verified", tone: "done" },
       ]}
     />
   ),
   handoff: (
     <Panel
-      total={{ figure: "5 of 5", label: "documents verified, in appetite" }}
+      total={{ figure: "Complete", label: "every document verified, in appetite" }}
       rows={[
         { name: "Total insured value", detail: "Statement of values", value: usd(FACTS.statedTiv) },
         { name: "Prior losses", detail: "Loss runs", value: `${FACTS.statedPriorLosses.count} claims, ${usd(FACTS.statedPriorLosses.totalIncurred)}` },
@@ -80,10 +80,10 @@ const ART: Record<FeatureArtKind, React.ReactNode> = {
     <Panel
       head="What the agent may do"
       rows={[
-        { name: "Request documents", detail: "From the program guide", value: "Allowed", tone: "done" },
+        { name: "Request documents", detail: "From the market's guide", value: "Allowed", tone: "done" },
         { name: "Check what arrives", detail: "Against the submission", value: "Allowed", tone: "done" },
-        { name: "Quote premium or bind", detail: "Any amount, any account", value: "Underwriter only", tone: "top" },
-        { name: "Decline or confirm coverage", detail: "Referrals go to a person", value: "Underwriter only", tone: "top" },
+        { name: "Give coverage advice", detail: "Goes to the broker", value: "Licensed staff only", tone: "top" },
+        { name: "Quote, bind or confirm coverage", detail: "Any amount, any account", value: "Licensed staff only", tone: "top" },
       ]}
     />
   ),

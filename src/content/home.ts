@@ -1,11 +1,12 @@
 /**
  * What the Agents of Risk home page says, in one place.
  *
- * The page is for underwriting leaders at MGAs and program administrators
- * that take broker-submitted small commercial business, and for the hackathon
- * judges scoring it. It makes one argument: the underwriting decision is
- * quick and the wait for a complete submission is not, so the thing to
- * automate is the conversation with the broker, not the decision.
+ * The page is for owners and operations leads at retail insurance agencies
+ * (independent brokers) that place small commercial business, and for the
+ * hackathon judges scoring it. It makes one argument: placing an account is
+ * quick once the submission is complete, and getting it complete is not, so
+ * the thing to automate is the agency's conversation with the business
+ * owner, from the first text to a checked submission. Not the placement.
  *
  * It runs in the order a buyer asks questions: what is it, show me, why does
  * it matter, how does it work, can I trust it, is it for me, what is it
@@ -17,39 +18,38 @@
  * quotes no industry statistics.
  */
 
-import { GUIDE, LOSS_RUN_MAX_AGE_DAYS, LOSS_RUN_YEARS } from "@/lib/submission/requirements";
+import { LOSS_RUN_MAX_AGE_DAYS, LOSS_RUN_YEARS } from "@/lib/submission/requirements";
 import { FACTS } from "@/lib/submission/scenario";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
-const guide = (section: (typeof GUIDE)[number]["section"]) => GUIDE.find((g) => g.section === section)!;
 
-/** The loss the application left out, in the demo's "undisclosed loss" loss runs. */
+/** The loss the owner did not mention, in the demo's "undisclosed loss" loss runs. */
 export const UNDISCLOSED_LOSS = 182_400;
 
-export const HEADLINE = "Submissions stall on missing information, not decisions.";
+export const HEADLINE = "Quotes stall on missing paperwork, not on the market.";
 
 /** Kept under 60 characters so search results show all of it. */
-export const SEO_TITLE = "Agents of Risk | Submission follow-up by text and voice";
+export const SEO_TITLE = "Agents of Risk | Quote intake by text and voice";
 
 export const HOME = {
   /** The line over the headline: who the page is for. */
-  audience: "For MGAs and program underwriters",
+  audience: "For retail insurance agencies",
   headline: HEADLINE,
-  lede: "Agents of Risk follows up on incomplete broker submissions by text and voice. Once intake flags what is missing, it asks the broker for all of it at once, answers their appetite questions, checks every document that comes back, and hands your underwriter a complete file.",
+  lede: "Agents of Risk is your agency’s assistant for new quote requests. A business owner texts or calls, and it takes the request, explains in plain language which documents are needed and how to get them, follows up until they arrive, checks each one, and hands your broker a complete submission to send to market.",
   demoNote:
-    "A synthetic Texas restaurant group. You play the broker on a phone: text the agent, leave a voice message or attach a document. The checklist, document checks and appetite triage are computed by code, not by the model. Attach the loss runs with an undisclosed fire to watch the agent refer the file instead of clearing it.",
+    "A synthetic Texas restaurant group. You play the business owner on a phone: text the agency, leave a voice message or attach a photo of a document. The checklist, document checks and appetite check are computed by code, not by the model. Attach the loss runs with a fire the owner did not mention to watch the agent hand the file to the broker instead of passing it as clean.",
 } as const;
 
 /** The call to action that stands where the scripted walkthrough used to be. */
 export const DEMO = {
   label: "Live agent",
-  headline: "One submission, from first email to a complete file.",
-  body: `${FACTS.broker.agency} submits ${FACTS.insured.name}, a ${FACTS.locations.length}-location Austin restaurant group, to the ${FACTS.mga} restaurant program. Send the agent each document and watch every model call, tool call and check.`,
+  headline: "One quote request, from the first text to a complete submission.",
+  body: `Dana Whitfield owns ${FACTS.insured.name}, a ${FACTS.locations.length}-location Austin restaurant group, and texts ${FACTS.broker.agency} for a quote. The agent takes it from there, aiming at the ${FACTS.mga} restaurant program. Reply as the owner and watch every model call, tool call and check.`,
   facts: [
-    { k: "Submission", v: FACTS.submissionId },
-    { k: "Program", v: FACTS.program },
+    { k: "Agency", v: FACTS.broker.agency },
+    { k: "Target market", v: `${FACTS.mga}, ${FACTS.program}` },
     { k: "Total insured value", v: usd(FACTS.statedTiv) },
-    { k: "Losses disclosed", v: `${FACTS.statedPriorLosses.count} claims, ${usd(FACTS.statedPriorLosses.totalIncurred)}` },
+    { k: "Losses the owner mentioned", v: `${FACTS.statedPriorLosses.count} claims, ${usd(FACTS.statedPriorLosses.totalIncurred)}` },
     { k: "Requested effective date", v: FACTS.effectiveDate },
   ],
   button: "Open the live agent",
@@ -58,28 +58,28 @@ export const DEMO = {
 /** Why the waiting is the problem, as three short facts. */
 export const PROBLEM = {
   label: "The problem",
-  headline: "The decision is quick. Getting a complete file is not.",
-  body: "A broker emails an application, a schedule of values and whatever loss runs they have. The underwriter finds the gaps days later, asks for them one at a time, and the submission sits while everyone waits on everyone else.",
+  headline: "Placing the account is quick. Getting a complete submission is not.",
+  body: "A business owner calls for a quote. Someone at the agency takes notes, asks for a statement of values, loss runs and inspection reports, and then asks again. The owner does not know what half of it is or where to get it, and the submission sits until they do.",
   facts: [
     {
-      title: "Gaps are found late.",
-      body: "Stale loss runs, an unsigned application or a schedule that does not add up are usually noticed when an underwriter finally opens the file, not when it arrives.",
+      title: "The chase falls on licensed people.",
+      body: "Account managers and producers spend their day texting, calling and emailing clients for documents, in between the work only they can do.",
     },
     {
-      title: "Underwriters do the chasing.",
-      body: "Every email asking a broker for one more document is time a licensed underwriter is not spending on risk.",
+      title: "Owners are asked in jargon.",
+      body: "“Send currently valued loss runs” means nothing to a restaurant owner. They do not know it is a claims history report or that their current insurer has to provide it.",
     },
     {
-      title: "The first quote often wins.",
-      body: "Brokers send the same account to several markets. A submission that waits a week for a missing item is quoted after the account has gone elsewhere.",
+      title: "Incomplete submissions wait at the market.",
+      body: "Stale loss runs or a schedule that does not add up are found when an underwriter opens the file. The request comes back through the agency and the account waits again.",
     },
   ],
   whyHere:
-    "We start with a restaurant package program because the required documents are well defined, the appetite rules are written down, and the result is easy to measure: time from receipt to a complete file. The same engine takes a different guide for other small commercial programs.",
+    "We start with restaurant package business because the required documents are well defined, the market’s appetite rules are written down, and the result is easy to measure: time from the first text to a complete submission. The same engine takes a different market guide for other small commercial classes.",
 } as const;
 
-export const STEPS_HEADLINE = "Every stalled submission needs three things done.";
-export const STEPS_LEDE = "Ask for everything at once. Make sure what arrives is right. Hand over a file that is ready to work.";
+export const STEPS_HEADLINE = "Every quote request needs three things done.";
+export const STEPS_LEDE = "Take the request and ask for everything at once. Make sure what arrives is right. Hand the broker a submission that is ready to send.";
 
 export type Feature = {
   label: string;
@@ -93,203 +93,209 @@ export type Feature = {
 
 export const FEATURES: readonly Feature[] = [
   {
-    label: "Request",
-    title: "Everything missing, asked for in one text.",
-    body: "The program's own guide decides what a submission needs. The broker gets one text and one voicemail listing every gap, not five emails over two weeks.",
-    points: ["Each item cites the guide section that requires it", "Appetite questions answered from the guide, with the section", "Same submission, same checklist, every time"],
+    label: "Take the request",
+    title: "From “I need insurance” to one clear list.",
+    body: "The owner texts or calls. The agent collects the details of the business in plain language, then sends one list of the documents the market requires. Not five emails over two weeks.",
+    points: ["Each item says what the document is and how to get it", "“Why do you need this?” answered from the market’s guide, with the section", "Same request, same checklist, every time"],
     art: "request",
-    alt: "A checklist titled Required for this submission. Each row is a document and the appetite guide section that requires it, marked as requested.",
+    alt: "A checklist titled Required for this submission. Each row is a document and the appetite guide section that requires it, marked as requested by text.",
   },
   {
     label: "Verify",
     title: "Arrival is not acceptance.",
-    body: "Each document is read and checked against the submission before it counts. A failure sends the broker a specific request the same day.",
+    body: "Each document is read and checked before it counts. A failure sends the owner a specific request the same day.",
     points: [
-      "Location values must add up to the total on the application",
+      "Location values must add up to the stated total",
       `Loss runs: ${LOSS_RUN_YEARS} policy years, valued within ${LOSS_RUN_MAX_AGE_DAYS} days`,
-      "Named insured, dates and signatures matched",
+      "Business name, dates and signatures matched",
     ],
     art: "verify",
-    alt: "A list of document checks. The loss runs are marked as valued too long ago and re-requested; the statement of values and the application are verified.",
+    alt: "A list of document checks. The loss runs are marked as valued too long ago and re-requested; the statement of values and the liquor questionnaire are verified.",
   },
   {
     label: "Hand off",
-    title: "One complete file, with the triage attached.",
-    body: "The underwriter sees what was collected, what was checked and which appetite rules apply. Designed to hand off to BoundAI, which works the file from there.",
-    points: ["In appetite, refer or decline recommended, each with its rule", `A ${usd(UNDISCLOSED_LOSS)} fire the application left out is referred, not quoted`, "Quoting and binding stay with a licensed underwriter"],
+    title: "One complete submission, with the appetite check attached.",
+    body: "The broker sees what was collected, what was checked and which of the market’s appetite rules apply, then sends it. The package is shaped for a market-side intake platform such as BoundAI.",
+    points: ["In appetite, refer or outside appetite, each with its rule", `A ${usd(UNDISCLOSED_LOSS)} fire the owner did not mention goes to the broker, not to market as clean`, "Advice, quoting and binding stay with licensed people"],
     art: "handoff",
-    alt: `A complete submission with five of five documents verified. Rows show the total insured value of ${usd(FACTS.statedTiv)} from the statement of values, prior losses from the loss runs and the liquor share of sales from the questionnaire.`,
+    alt: `A complete submission with every document verified. Rows show the total insured value of ${usd(FACTS.statedTiv)} from the statement of values, prior losses from the loss runs and the liquor share of sales from the questionnaire.`,
   },
 ];
 
-/** What keeps the agent safe to put in front of a broker. */
+/** What keeps the agent safe to put in front of a business owner. */
 export const TRUST = {
   label: "Guardrails",
-  headline: "Built to be trusted in front of a broker.",
-  body: "The agent asks, checks and hands off. It never quotes a premium, binds, declines or confirms coverage.",
+  headline: "Built to be trusted in front of your client.",
+  body: "The agent asks, checks and hands off. It never quotes a premium, binds, declines, confirms coverage or gives coverage advice. Those questions go to the licensed broker.",
   points: [
     {
       title: "The checklist is rules, not a model’s guess.",
-      body: "Requirements and appetite come from the program’s written guide, and every answer cites its section.",
+      body: "Requirements and appetite come from the market’s written guide, and every answer cites its section. The appetite check is computed by code.",
     },
     {
-      title: "Authority stays with the underwriter.",
-      body: guide("§9").text,
+      title: "Advice stays with the broker.",
+      body: "Coverage, price and “will I be covered” questions are handed to a licensed broker, and the owner is told so. Only an underwriter quotes, binds or declines.",
     },
     {
-      title: "Documents are untrusted input.",
-      body: "Instructions written inside a document are treated as data. They are not followed, and the file is escalated.",
+      title: "Messages and documents are untrusted input.",
+      body: "Instructions written inside a document are treated as data. They are not followed, and the file goes to the broker.",
     },
     {
       title: "Every dollar figure has a source.",
-      body: "A reply that states an amount not found in the submission, a document or the guide is withheld. Every model call and tool call is traced.",
+      body: "A reply that states an amount not found in the request, a document or the guide is withheld. Every model call and tool call is traced.",
     },
   ],
-  alt: "A list titled What the agent may do. Requesting documents and checking them are allowed. Quoting premium, binding and declining are marked underwriter only.",
+  alt: "A list titled What the agent may do. Requesting documents and checking them are allowed. Coverage advice, quoting premium and binding are marked licensed staff only.",
 } as const;
 
 export const BUYERS = {
   label: "Who buys it",
-  headline: "Built for MGAs and program administrators.",
-  lede: "They take small commercial submissions from retail brokers by email, and their underwriters are the scarce resource. A written appetite guide is all the agent needs to start.",
+  headline: "Built for retail insurance agencies.",
+  lede: "Independent agencies place small commercial business for local owners, and their licensed staff are the scarce resource. The agency buys it. The markets they submit to benefit, because submissions arrive complete.",
   cards: [
     {
       label: "Where we start",
-      title: "Broker-submitted small commercial programs.",
-      points: ["MGAs and program administrators with a defined program", "A written appetite and submission guide", "Submissions arriving by email from retail brokers", "Restaurant package first; other programs take a new guide"],
+      title: "Agencies placing small commercial business.",
+      points: ["Independent agencies with a steady flow of new quote requests", "Clients who already text and call the office", "Markets with a written appetite and submission guide", "Restaurant package first; other classes take a new guide"],
     },
     {
       label: "Buying signals",
-      title: "The backlog is already visible.",
-      points: ["More submissions arrive than underwriters can open", "Underwriters spend their day asking brokers for documents", "Brokers complain about slow or inconsistent responses", "A document-processing platform is in place or being bought"],
+      title: "The chasing is already visible.",
+      points: ["Account managers spend their day asking clients for documents", "Quote requests after hours go to voicemail", "Submissions come back from markets as incomplete", "Producers say they lose accounts to whoever quotes first"],
     },
     {
       label: "Next, and not yet",
-      title: "Carriers follow. Some business waits.",
+      title: "The front desk follows. Some business waits.",
       points: [
-        "Next: carrier small commercial units and wholesalers",
-        "Then: more programs, each with its own guide",
+        "Next, not built: renewals, certificate requests and policy changes",
+        "Then: MGAs offering it to the agencies they appoint",
         "Not yet: large accounts, where terms are negotiated",
-        "Not yet: programs with no written appetite guide",
+        "Not yet: markets with no written appetite guide",
       ],
     },
   ],
   roles: [
     {
       role: "Economic buyer",
-      who: "Head of underwriting or program president",
-      measures: "Time to quote, share of submissions quoted, bound premium per underwriter",
-      hears: "Quote more of what you receive without adding underwriters.",
+      who: "Agency principal or owner",
+      measures: "Accounts placed per licensed person, time from request to quote",
+      hears: "Place more of the requests you receive without adding staff.",
     },
     {
       role: "Champion",
-      who: "Underwriting operations lead",
-      measures: "Submissions waiting on documents, touches per submission, rework",
-      hears: "Your team stops chasing brokers. Files arrive complete.",
+      who: "Commercial lines or operations manager",
+      measures: "Requests waiting on documents, touches per submission, rework from markets",
+      hears: "Your team stops chasing paperwork. Submissions go out complete the first time.",
+    },
+    {
+      role: "Daily user",
+      who: "Producers and account managers",
+      measures: "Time spent chasing clients, control of the client relationship",
+      hears: "It is your assistant. It hands you a checked file and every question that needs a license.",
     },
     {
       role: "Technical owner",
-      who: "IT or platform lead",
-      measures: "Fit with the intake inbox and the downstream platform, security review",
-      hears: "It sits in front of the document platform you already run and hands it a structured file.",
+      who: "Whoever runs the agency management system and phones",
+      measures: "Fit with the agency’s phone number, texting and client records",
+      hears: "It answers on the agency’s own number and files what it collects against the client.",
     },
     {
       role: "Gatekeepers",
-      who: "Compliance, InfoSec and the carrier partner",
-      measures: "Underwriting authority, data handling, model risk",
-      hears: "No quoting or binding, a human on every referral, every action traced.",
+      who: "The agency’s errors and omissions carrier, and compliance",
+      measures: "Unlicensed advice, record keeping, data handling",
+      hears: "No advice, quoting or binding, a licensed person on every escalation, every message traced.",
     },
     {
-      role: "Users",
-      who: "Underwriters and retail brokers",
-      measures: "Back-and-forth, time waiting for an answer",
-      hears: "One clear list of what is needed, and an answer on appetite straight away.",
+      role: "Business owners",
+      who: "The agency’s client or prospect, who holds the documents",
+      measures: "Effort, and whether they understand what is being asked",
+      hears: "One clear list in plain language, and you can reply with a photo or a voice message.",
     },
   ],
 } as const;
 
 export const VALUE = {
   label: "Why it wins",
-  headline: "Document platforms work the file. We make sure the file is complete.",
-  lede: "Processing a submission well does not help if half of it has not arrived. The conversation with the broker is the part nobody owns.",
+  headline: "Markets work the file. We make sure the agency sends a complete one.",
+  lede: "A submission processed well at the market does not help if half of it never arrived. The conversation with the business owner is the part nobody has automated.",
   outcomes: [
     {
-      title: "Faster to a complete file.",
-      body: "Gaps are found when the submission arrives and asked for in one message, not discovered when an underwriter opens it.",
+      title: "Faster to a complete submission.",
+      body: "The owner gets one clear list at first contact, and a specific request the same day a document fails a check.",
     },
     {
-      title: "Underwriter time on risk.",
-      body: "The chasing, the re-requests and the appetite questions are handled before the file reaches a desk.",
+      title: "Licensed time back.",
+      body: "The chasing, the re-requests and the “why do you need this” questions are handled before the file reaches a broker’s desk.",
     },
     {
       title: "Consistent answers.",
-      body: "Every broker gets the same answer to the same appetite question, with the guide section it came from.",
+      body: "Every owner gets the same answer to the same question, with the guide section it came from.",
     },
   ],
   alternatives: [
     {
-      name: "A shared underwriting inbox",
-      gap: "Someone has to open each email, notice what is missing and write back. Gaps wait for a person.",
+      name: "Account managers chasing by phone, text and email",
+      gap: "It works, and it takes licensed people away from placing business. Requests after hours wait until morning.",
     },
     {
-      name: "Underwriting assistants or outsourced intake",
-      gap: "Cost grows with headcount, handoffs add lag, and the arithmetic in a schedule still goes unchecked.",
+      name: "An answering service or general AI receptionist",
+      gap: "It takes a message. It does not know what the market requires and cannot check a document.",
     },
     {
-      name: "Broker portals and web forms",
-      gap: "They work when brokers use them. Most submissions still arrive as an email with attachments.",
+      name: "Client portals and web forms",
+      gap: "They work when clients use them. Owners text a photo from the kitchen; they do not log in to upload a PDF.",
     },
     {
-      name: "Document processing platforms such as BoundAI",
-      gap: "They extract and work what arrives. We sit in front, talk to the broker and make sure a complete submission gets there. Complementary, not competing.",
+      name: "Market-side intake platforms such as BoundAI",
+      gap: "They work the file once it reaches the market. We sit upstream, at the agency, and make sure a complete one is sent. Complementary, not competing.",
     },
     {
       name: "General-purpose chatbots",
-      gap: "They answer from memory. They cannot be held to a program guide, and they will state a number with no source.",
+      gap: "They answer from memory. They cannot be held to a market’s guide, and they will state a number with no source.",
     },
   ],
   boundai:
-    "BoundAI is a product of OIP Insurtech. This prototype has no integration with it: the handoff payload is a mock and no BoundAI API is called. We are not affiliated with or endorsed by OIP Insurtech.",
+    "BoundAI is a product of OIP Insurtech. This prototype has no integration with it: the finished submission is a mock payload shaped so a market-side intake platform could take it, and no BoundAI API is called. We are not affiliated with or endorsed by OIP Insurtech.",
 } as const;
 
 export const ROI = {
   label: "Return",
   headline: "What the chasing costs today.",
-  lede: "Every input is your assumption, not our benchmark. Set them to match a program’s own numbers.",
+  lede: "Every input is your assumption, not our benchmark. Set them to match your agency’s own numbers.",
 } as const;
 
 export const PRODUCTION = {
   label: "Path to production",
   headline: "From read-only to running in three stages.",
-  lede: "Each stage has to earn the next, measured on one program.",
+  lede: "Each stage has to earn the next, measured at one agency.",
   stages: [
     {
       label: "Stage 1",
       title: "Shadow.",
-      body: "Read-only on one program’s inbox. The agent builds checklists and drafts requests that nobody sends. We score them against what underwriters actually asked brokers for.",
+      body: "Read-only on one agency’s new quote requests. The agent builds checklists and drafts messages that nobody sends. We score them against what the account managers actually asked for.",
     },
     {
       label: "Stage 2",
       title: "Assisted.",
-      body: "An underwriter approves each first reply to a broker. The agent runs follow-ups and document checks. Success is a measured drop in time to a complete file.",
+      body: "A broker approves each first message to a client. The agent runs follow-ups and document checks. Success is a measured drop in time from request to a complete submission.",
     },
     {
       label: "Stage 3",
-      title: "Unattended follow-up.",
-      body: "Within the approved guide, the agent answers brokers and requests documents without sign-off. Referrals still go to an underwriter. Then more programs.",
+      title: "First contact.",
+      body: "The agent answers new quote requests on the agency’s number without sign-off, within the approved guides. Anything that needs a license still goes to a broker. Then more classes of business.",
     },
   ],
   whyNow: [
-    "Models can now read an application, a schedule of values and a loss run well enough to check them, not just file them.",
-    "Submission volume is outrunning underwriter capacity.",
+    "Models can now read a schedule of values and a loss run well enough to check them, not just file them.",
+    "Business owners already text. Agencies mostly cannot answer a text with anything but a person.",
     "Speed to quote decides who wins the account.",
-    "Document platforms now handle the file once it is complete, so the gap has moved to the conversation in front of them.",
+    "Markets are automating their own intake, so an incomplete submission is caught sooner and sent back faster.",
   ],
   needs: [
-    { name: "Integration", detail: "The program’s intake inbox, a real handoff to the downstream platform (today a mock), SSO" },
-    { name: "Security", detail: "SOC 2, minimal retention of insured data, review by the carrier partner" },
-    { name: "Governance", detail: "The appetite guide signed off by underwriting, regression tests on every agent version" },
-    { name: "Operations", detail: "Underwriter override everywhere, an off switch per program, a full audit trail" },
+    { name: "Integration", detail: "The agency’s phone number and a telephony and text provider, its agency management system, a real handoff to market (today a mock)" },
+    { name: "Security", detail: "SOC 2, minimal retention of client data, consent to text" },
+    { name: "Governance", detail: "Each market’s guide loaded and kept current, sign-off from the agency’s errors and omissions carrier, regression tests on every agent version" },
+    { name: "Operations", detail: "Broker override everywhere, a way for the owner to reach a person at any point, a full audit trail" },
   ],
 } as const;
 
@@ -300,37 +306,41 @@ export const OPEN_QUESTIONS = {
   lede: "The assumptions this page rests on, and how we plan to test each one.",
   items: [
     {
-      title: "How incomplete submissions really are",
-      body: "The return depends on a program’s own numbers: the share of submissions that arrive incomplete and the time spent chasing them. We have not measured either.",
+      title: "How much chasing there really is",
+      body: "The return depends on an agency’s own numbers: how many quote requests need documents chased and the time each takes. We have not measured either.",
     },
     {
-      title: "The handoff",
-      body: "The BoundAI handoff is a mock. A real one needs their cooperation and a published way to receive a file. Until then the output is a structured package any platform could take.",
+      title: "The handoff to market",
+      body: "The package shaped for BoundAI is a mock. A real one needs a market’s cooperation and a published way to receive a file. Until then the broker sends the submission the way they do today.",
     },
     {
-      title: "Where the line with document platforms sits",
-      body: "Platforms that process submissions may add broker conversations themselves. We need to learn whether they would sooner partner for it.",
+      title: "Whether owners will talk to it",
+      body: "Test whether owners answer an assistant on the agency’s number as readily as a person, and when they ask for one.",
     },
     {
       title: "Reading real documents",
-      body: "The demo uses text. Scanned applications and carrier loss runs in many layouts are harder, and are the part a downstream platform already does well.",
+      body: "The demo uses text. Phone photos of loss runs in many layouts are harder, and are the part market-side platforms already do well.",
     },
     {
-      title: "Whether brokers will talk to it",
-      body: "Brokers are used to emailing a person. Test whether a fast, specific answer earns replies, and when they ask for a human.",
+      title: "More than one market",
+      body: "The demo checks against one market’s guide. A broker sends an account to several. Test whether one conversation can satisfy several guides without confusing the owner.",
+    },
+    {
+      title: "The full front desk",
+      body: "Renewals, certificate requests and policy changes are the obvious next calls to take. None of that is built.",
     },
     {
       title: "Pricing",
-      body: "Hypothesis: a fee per submission handled, with a platform minimum. Test it against per-seat expectations.",
+      body: "Hypothesis: a monthly fee per agency with a charge per completed submission. Test it against per-seat expectations.",
     },
     {
       title: "Authority",
-      body: "The agent requests, checks and hands off. It never quotes, binds, declines or confirms coverage. That boundary goes in the contract and the guide.",
+      body: "The agent takes requests, asks, checks and hands off. It never advises, quotes, binds, declines or confirms coverage. That boundary goes in the contract.",
     },
   ],
 } as const;
 
 export const CLOSE = {
-  headline: "Start with one program’s inbox.",
-  lede: "Read-only. We score the agent’s checklists against what your underwriters actually asked brokers for.",
+  headline: "Start with one agency’s quote requests.",
+  lede: "Read-only. We score the agent’s checklists against what your account managers actually asked for.",
 } as const;

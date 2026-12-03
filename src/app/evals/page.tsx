@@ -5,7 +5,7 @@ import { evalRun, type EvalStatus } from "@/lib/evals";
 
 export const metadata: Metadata = {
   title: "Test results",
-  description: "PRISM test results for the submission intake agent, before and after each fix.",
+  description: "PRISM test results for the agency quote intake agent, before and after each fix.",
 };
 
 const STATUS: Record<EvalStatus, { label: string; dot: string }> = {

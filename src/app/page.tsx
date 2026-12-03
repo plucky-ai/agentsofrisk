@@ -163,7 +163,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Why it wins against what programs use today */}
+        {/* Why it wins against what agencies use today */}
         <section id="value" className={SECTION}>
           <Intro label={VALUE.label} headline={VALUE.headline} lede={VALUE.lede} measure="22ch" />
           <div className="pb-facts mt-12 sm:mt-16">
@@ -178,7 +178,7 @@ export default function Home() {
             <table className="pb-rows min-w-[620px]">
               <thead>
                 <tr>
-                  <th className="w-[36%]">What programs use today</th>
+                  <th className="w-[36%]">What agencies use today</th>
                   <th>Where it stops</th>
                 </tr>
               </thead>

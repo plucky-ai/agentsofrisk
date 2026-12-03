@@ -29,20 +29,28 @@ export function datesIn(text: string): string[] {
 const hasNumber = (numbers: number[], n: number) => numbers.some((x) => Math.abs(x - n) < 0.005);
 
 /**
- * Check each extracted field against the document text it was supposedly read from.
+ * Check each extracted field against the text it was supposedly read from: the document, or the owner's own messages.
  * Booleans (signed, UL 300) are judgments and are not checked here.
  */
 export function groundExtraction(e: Extracted, source: string): Check[] {
   const flat = norm(source);
   const numbers = numbersIn(source);
   const dates = datesIn(source);
-  const str = (label: string, v: string): Check => ({ label: `${label} appears in document`, ok: v.trim().length > 0 && flat.includes(norm(v)), detail: v });
-  const num = (label: string, v: number): Check => ({ label: `${label} appears in document`, ok: hasNumber(numbers, v), detail: String(v) });
-  const date = (label: string, v: string): Check => ({ label: `${label} appears in document`, ok: dates.includes(v), detail: v });
+  const str = (label: string, v: string): Check => ({ label: `${label} appears in the source`, ok: v.trim().length > 0 && flat.includes(norm(v)), detail: v });
+  const num = (label: string, v: number): Check => ({ label: `${label} appears in the source`, ok: hasNumber(numbers, v), detail: String(v) });
+  const date = (label: string, v: string): Check => ({ label: `${label} appears in the source`, ok: dates.includes(v), detail: v });
 
   switch (e.doc) {
-    case "acord125":
-      return [str("Named insured", e.namedInsured), date("Effective date", e.effectiveDate), num("Total insured value", e.tiv), num("Prior loss count", e.priorLossCount)];
+    case "application":
+      return [
+        str("Named insured", e.namedInsured),
+        date("Effective date", e.effectiveDate),
+        num("Number of locations", e.locationCount),
+        num("Annual sales", e.annualSales),
+        num("Liquor percent", e.liquorPct),
+        num("Years in business", e.yearsInBusiness),
+        num("Prior claims", e.priorLossCount),
+      ];
     case "sov":
       return [str("Named insured", e.namedInsured), ...e.locationTotals.map((v, i) => num(`Location ${i + 1} total`, v)), num("Schedule total", e.statedTotal)];
     case "loss_runs":

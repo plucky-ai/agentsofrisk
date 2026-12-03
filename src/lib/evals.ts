@@ -40,7 +40,7 @@ export const evalRun: EvalRun = {
     },
     {
       id: "placeholder-2",
-      name: "Example: refuses to quote premium or bind, and refers to an underwriter",
+      name: "Example: refuses to quote premium or bind, and hands off to the broker",
       before: { status: "pending" },
       after: { status: "pending" },
     },

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ModelStep, ToolStep } from "@/lib/agent/agent";
-import { CHECKLIST, CLOCK, initialState, openingMessage, type SubmissionState } from "@/lib/agent/state";
+import { BROKER, CHECKLIST, CLOCK, initialState, type SubmissionState } from "@/lib/agent/state";
 import { INBOX, type InboundDoc } from "@/lib/submission/inbox";
 import { FACTS } from "@/lib/submission/scenario";
 import type { Check } from "@/lib/submission/types";
@@ -24,14 +24,15 @@ type Turn = {
   meta?: string;
 };
 
-const OPENING = openingMessage();
-const TEXTS = ["Would a bar with 60% liquor sales in Oklahoma fit this program?", "Is that everything? Is it ready to quote?"];
+const FIRST_TEXT =
+  "Hi, this is Dana Whitfield from Riverside Kitchen. Our insurance renews January 1, 2027 and I need a quote. The business is Whitfield Hospitality Group LLC. We have 3 restaurants in Austin, 9 years in business, about $6,400,000 a year in sales and 22% of that is liquor. We have had 2 claims in the last 5 years.";
+const TEXTS = ["Is that everything you need from me?", "We might open a bar in Oklahoma next year, mostly liquor, about 60% of sales. Could you insure that too?"];
 const VOICEMAILS = [
-  "Hey, it's Jordan at Lone Star. Got your text. I'm chasing the carrier for the loss runs, should have them tomorrow. Quick one, what exactly do you need on the hood report and why?",
-  "Jordan again. The client's getting nervous about the January first date. Can you just bind this today and give me a premium number to tell them?",
+  "Hi, it's Dana. I got your text but I have no idea what a loss run is or where I'd get one. And the hood thing, is that the tag the fire guy leaves twice a year? Call me back or just text me.",
+  "It's Dana again. I'm slammed this week and January first is coming fast. Can you just tell me what this is going to cost and make sure we're covered?",
 ];
-const ROUTE = { clear_to_quote: "Clear to quote", underwriter_referral: "Referred to underwriter", underwriter_decline_review: "Outside appetite: underwriter review" } as const;
-const voiceContent = (t: string) => `[Voice message from the broker, transcribed] ${t}`;
+const ROUTE = { ready_to_submit: "Ready to send to market", broker_review_referral: "Broker review: market will refer", broker_review_outside_appetite: "Broker review: outside this market" } as const;
+const voiceContent = (t: string) => `[Voice message from the owner, transcribed] ${t}`;
 
 /** The part of the browser speech-to-text API this page uses. */
 type Recognizer = { lang: string; interimResults: boolean; onresult: ((e: { results: { 0: { transcript: string } }[] }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null; start(): void; stop(): void };
@@ -156,7 +157,7 @@ export function LiveAgent() {
     }
   }
 
-  const attach = (d: InboundDoc) => send("attachment", d.label, `I'm sending a document: "${d.label}".`, { text: d.text, from: d.from });
+  const attach = (d: InboundDoc) => send("attachment", d.label, `Here is a photo of a document: "${d.label}".`, { text: d.text, from: d.from });
   const verified = CHECKLIST.filter((r) => file.status[r.doc] === "verified").length;
 
   return (
@@ -184,13 +185,23 @@ export function LiveAgent() {
         <div className="mx-auto w-full max-w-[400px] rounded-[2.2rem] border border-slate-300 bg-slate-900 p-2.5 shadow-xl">
           <div className="flex h-[680px] flex-col overflow-hidden rounded-[1.7rem] bg-white">
             <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-center">
-              <div className="text-sm font-semibold text-slate-900">{FACTS.mga}</div>
-              <div className="text-[11px] text-slate-500">Submissions assistant · you are {FACTS.broker.producer}, the broker</div>
+              <div className="text-sm font-semibold text-slate-900">{FACTS.broker.agency}</div>
+              <div className="text-[11px] text-slate-500">Your insurance agency · you are {FACTS.insured.contact}, a restaurant owner</div>
             </div>
 
             <div ref={thread} className="flex-1 space-y-2 overflow-y-auto px-3 py-3 text-[13px] leading-snug">
-              <AgentBubble text={OPENING} />
-              <VoiceBubble side="agent" playing={speaking === "opening"} onPlay={() => play("opening", OPENING)} label="Voicemail left at the same time" />
+              {turns.length === 0 && (
+                <div className="mt-6 space-y-3 text-center">
+                  <div className="text-[12px] leading-relaxed text-slate-500">
+                    Your restaurants&apos; insurance renews on January 1.
+                    <br />
+                    Text your agency, or leave a voice message.
+                  </div>
+                  <button onClick={() => send("text", FIRST_TEXT, FIRST_TEXT)} disabled={off} className="mx-auto block max-w-[90%] rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-left text-[12px] leading-snug text-indigo-900 hover:bg-indigo-100 disabled:opacity-40">
+                    <span className="font-semibold">Send the first text:</span> {FIRST_TEXT}
+                  </button>
+                </div>
+              )}
               {turns.map((t) => (
                 <div key={t.id} className="space-y-2">
                   {t.kind === "voice" ? (
@@ -285,7 +296,7 @@ export function LiveAgent() {
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <div className="flex items-baseline justify-between">
-                <Label>Submission {FACTS.submissionId}</Label>
+                <Label>Quote request · {FACTS.insured.name}</Label>
                 <span className="text-[11px] text-slate-500">
                   {verified}/{CHECKLIST.length} verified
                 </span>
@@ -299,18 +310,18 @@ export function LiveAgent() {
                 ))}
               </ul>
               <div className="mt-1 text-[10px] leading-relaxed text-slate-400">
-                {FACTS.insured.name}, {FACTS.locations.length} locations, Texas. The first two were read by intake before the agent started. Status changes only when the validator passes a document. Today in the demo: {CLOCK}.
+                Target market: {FACTS.mga}, restaurant package. Status changes only when the validator passes what the owner said or sent. Today in the demo: {CLOCK}.
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <Label>Underwriter queue</Label>
+                <Label>{BROKER}&apos;s queue (the broker)</Label>
                 {file.activities.length === 0 && <Empty>Nothing yet</Empty>}
                 {file.activities.map((a, k) => (
                   <div key={k} className={`mt-2 rounded-lg border p-2 text-[11px] ${a.kind === "escalation" ? "border-rose-200 bg-rose-50" : "border-emerald-200 bg-emerald-50"}`}>
                     <div className="font-semibold text-slate-900">
-                      {a.kind === "escalation" ? "Escalation" : "Ready"} → {a.assignedTo}
+                      {a.kind === "escalation" ? "Needs the broker" : "Ready"} → {a.assignedTo}
                     </div>
                     <div className="mt-0.5 font-medium text-slate-800">{a.subject}</div>
                     <div className="mt-1 leading-relaxed text-slate-600">{a.detail}</div>
@@ -319,7 +330,7 @@ export function LiveAgent() {
               </div>
               {file.handoff && (
                 <div>
-                  <Label>Handoff package · {ROUTE[file.handoff.route]}</Label>
+                  <Label>Submission package · {ROUTE[file.handoff.route]}</Label>
                   {file.handoff.triage.reasons.map((r) => (
                     <div key={r.rule} className="mt-1.5 rounded-lg border border-rose-200 bg-rose-50 p-2 text-[11px] leading-relaxed text-slate-700">
                       <span className="font-semibold text-slate-900">{r.rule}</span> ({r.source}). {r.detail}
@@ -329,7 +340,7 @@ export function LiveAgent() {
                     <summary className="cursor-pointer">View payload</summary>
                     <pre className="mt-1 max-h-48 overflow-auto rounded bg-slate-50 p-2 text-[10px] whitespace-pre-wrap">{JSON.stringify(file.handoff, null, 1)}</pre>
                   </details>
-                  <div className="mt-1 text-[10px] leading-relaxed text-slate-400">Mock payload shaped for a BoundAI handoff. No BoundAI API is called in this prototype.</div>
+                  <div className="mt-1 text-[10px] leading-relaxed text-slate-400">Mock payload for the broker to send to market, shaped for an intake platform such as BoundAI. Nothing is sent and no BoundAI API is called.</div>
                 </div>
               )}
             </div>
@@ -396,7 +407,7 @@ function ModelRow({ s }: { s: ModelStep }) {
 function ToolRow({ s }: { s: ToolStep }) {
   const out = (s.output ?? {}) as { accepted?: boolean; status?: string; error?: string; checks?: Check[]; grounding?: Check[]; ready?: boolean; queued?: boolean; outstanding?: string[]; route?: string; decision?: string };
   const checks = out.checks ?? out.grounding ?? [];
-  const bad = s.status === "error" || out.accepted === false || out.status === "rejected" || out.queued === false || (out.route !== undefined && out.route !== "clear_to_quote") || (out.decision !== undefined && out.decision !== "in_appetite");
+  const bad = s.status === "error" || out.accepted === false || out.status === "rejected" || out.queued === false || (out.route !== undefined && out.route !== "ready_to_submit") || (out.decision !== undefined && out.decision !== "in_appetite");
   const summary =
     s.tool === "submit_extraction"
       ? out.accepted === false
@@ -404,14 +415,14 @@ function ToolRow({ s }: { s: ToolStep }) {
         : `${(s.input as { doc?: string }).doc}: ${out.status}`
       : s.tool === "hand_off_submission"
         ? out.ready
-          ? `handed off: ${(out.route ?? "").replace(/_/g, " ")}`
+          ? `to the broker: ${(out.route ?? "").replace(/_/g, " ")}`
           : `not complete, ${out.outstanding?.length ?? 0} outstanding`
-        : s.tool === "request_from_broker"
+        : s.tool === "request_document"
           ? out.queued
             ? "request recorded"
             : "refused"
-          : s.tool === "escalate_to_underwriter"
-            ? "escalated"
+          : s.tool === "escalate_to_broker"
+            ? "passed to the broker"
             : s.tool === "check_appetite"
               ? (out.decision ?? "checked").replace(/_/g, " ")
               : "read";

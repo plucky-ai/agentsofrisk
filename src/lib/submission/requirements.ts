@@ -33,15 +33,15 @@ export const STATES = ["TX", "OK", "NM"];
 
 /** Required documents for this submission. Deterministic: no model decides what is required. */
 export function buildChecklist(f: SubmissionFacts): Requirement[] {
-  const from = `${f.broker.producer}, ${f.broker.agency}`;
+  const from = `${f.insured.contact}, ${f.insured.name}`;
   const reqs: Requirement[] = [
-    { doc: "acord125", name: "ACORD 125 application (signed)", from, channel: "email", reason: "Named insured, effective date and prior losses, signed by insured and producer", source: "Appetite guide §7" },
-    { doc: "sov", name: "Statement of values", from, channel: "email", reason: `Values for all ${f.locations.length} locations; must add up to the total on the application`, source: "Appetite guide §4, §7" },
-    { doc: "loss_runs", name: "Loss runs, 5 policy years", from, channel: "email", reason: `Currently valued (within ${LOSS_RUN_MAX_AGE_DAYS} days); checked against losses disclosed on the application`, source: "Appetite guide §6, §7" },
-    { doc: "hood", name: "Hood suppression service report", from, channel: "email", reason: "Commercial cooking: UL 300 system serviced in the last 6 months at every location", source: "Appetite guide §7" },
+    { doc: "application", name: "Application details", from, channel: "sms", reason: "Named insured, effective date, locations, sales, liquor share, years in business and prior claims, given by the owner in the conversation", source: "Appetite guide §1, §3, §5, §7" },
+    { doc: "sov", name: "Statement of values", from, channel: "sms", reason: `Building, contents and business income values for all ${f.locations.length} locations; must add up`, source: "Appetite guide §4, §7" },
+    { doc: "loss_runs", name: "Loss runs, 5 policy years", from, channel: "sms", reason: `Claims history from the current insurer, valued within ${LOSS_RUN_MAX_AGE_DAYS} days; checked against the claims the owner mentioned`, source: "Appetite guide §6, §7" },
+    { doc: "hood", name: "Hood suppression service report", from, channel: "sms", reason: "Commercial cooking: UL 300 system serviced in the last 6 months at every location", source: "Appetite guide §7" },
   ];
   if (f.liquorPctStated > 0) {
-    reqs.push({ doc: "liquor", name: "Liquor liability questionnaire (signed)", from, channel: "email", reason: "Liquor is sold; share of sales decides appetite", source: "Appetite guide §3, §7" });
+    reqs.push({ doc: "liquor", name: "Liquor liability questionnaire (signed)", from, channel: "sms", reason: "Liquor is sold; share of sales decides appetite", source: "Appetite guide §3, §7" });
   }
   return reqs;
 }
@@ -80,25 +80,24 @@ export function appetite(i: AppetiteInput): Triage {
 
 /** Final triage from the verified documents, not from what the broker stated. */
 export function triage(f: SubmissionFacts, received: Partial<Record<DocId, Extracted>>): Triage {
+  const app = received.application?.doc === "application" ? received.application : undefined;
   const sov = received.sov?.doc === "sov" ? received.sov : undefined;
   const lr = received.loss_runs?.doc === "loss_runs" ? received.loss_runs : undefined;
   const liq = received.liquor?.doc === "liquor" ? received.liquor : undefined;
+  const money = (n: number) => "$" + n.toLocaleString("en-US");
   const t = appetite({
     classOfBusiness: f.classOfBusiness,
     state: f.state,
-    liquorPct: liq?.liquorPct ?? f.liquorPctStated,
+    liquorPct: liq?.liquorPct ?? app?.liquorPct ?? f.liquorPctStated,
     largestLocationTiv: sov ? Math.max(...sov.locationTotals) : undefined,
     totalTiv: sov?.statedTotal ?? f.statedTiv,
-    yearsInBusiness: f.yearsInBusiness,
+    yearsInBusiness: app?.yearsInBusiness ?? f.yearsInBusiness,
     largestLoss: lr?.largestLoss,
     claimCount: lr?.claimCount,
   });
-  if (lr && (lr.claimCount > f.statedPriorLosses.count || lr.totalIncurred > f.statedPriorLosses.totalIncurred)) {
-    const r = reason(
-      "§6",
-      "Loss runs show more than the application disclosed",
-      `Application: ${f.statedPriorLosses.count} claims, $${f.statedPriorLosses.totalIncurred.toLocaleString("en-US")} incurred. Loss runs: ${lr.claimCount} claims, $${lr.totalIncurred.toLocaleString("en-US")} incurred.`,
-    );
+  const told = app?.priorLossCount ?? f.statedPriorLosses.count;
+  if (lr && lr.claimCount > told) {
+    const r = reason("§6", "Loss runs show more claims than the owner mentioned", `Owner said ${told} claims in the last 5 years. Loss runs show ${lr.claimCount} claims, ${money(lr.totalIncurred)} incurred, largest ${money(lr.largestLoss)}.`);
     return { decision: t.decision === "decline_recommended" ? t.decision : "refer", reasons: [...t.reasons, r] };
   }
   return t;

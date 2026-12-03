@@ -21,10 +21,12 @@ Compiled on Dec 3, 2026 from the event's judge list and public web results. Link
 
 - **Two confirmed insurance specialists, seven or eight generalists.** Most judges score "insurance problem" on how clear and concrete the story is, not from experience. Keep the scenario explainable in one sentence and avoid unexplained jargon in the UI.
 - **The panel leans toward evals.** Bain, Preql and likely Delightful AI will look hardest at PRISM traces and the before/after fix. Reliability evidence matters more than extra features.
-- **BoundAI is on the panel and we name it.** We are positioned as the follow-up conversation after intake, complementary to it. Rules:
-  - Never claim an integration, partnership or endorsement. The handoff is a mock payload and every page says so.
+- **BoundAI is on the panel and we name it.** Our buyer is the retail agency, not the MGA. The agent is the agency's assistant: it takes a business owner's quote request by text and voice, collects and checks the documents, and hands the broker a complete submission. That puts us upstream of MGA-side intake platforms such as BoundAI, whose customers receive submissions that arrive complete. Rules:
+  - Never claim an integration, partnership or endorsement. The package shaped for BoundAI is a mock payload and every page says so.
   - Do not quote BoundAI or OIP performance figures.
-  - Do not present document extraction as our strength. Ours is the broker conversation and checking what comes back.
+  - Do not present document extraction as our strength. Ours is the conversation with the business owner and checking what comes back.
+  - The agent never gives coverage advice, quotes, binds or declines. Those go to the licensed broker. Expect the insurance judges to probe this.
+  - A full agency front desk (renewals, certificates, policy changes) is roadmap only. Do not present it as built.
 - **The Guidewire judge will test domain accuracy.** Appetite rules, required documents and authority limits (no quote, bind or decline) must stay consistent between `docs/kb/appetite-guide.md` and `src/lib/submission/requirements.ts`.
 - **The Merget judge reads the submission's Merget section.** Keep work in PRs through the queue and keep notes on conflicts it resolved.
 

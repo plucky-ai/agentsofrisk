@@ -15,19 +15,21 @@ function result(doc: Validation["doc"], checks: Check[]): Validation {
 }
 
 /**
- * Validate an extracted document against the submission file.
+ * Validate what the owner said or sent against the agency's client record.
  * A document is never "verified" just because it arrived. All arithmetic is done here, not by the model.
  */
 export function validate(e: Extracted, f: SubmissionFacts, asOf: string): Validation {
-  const insured = (name: string): Check => ({ label: "Named insured matches the submission", ok: norm(name) === norm(f.insured.name), detail: name });
+  const insured = (name: string): Check => ({ label: "Named insured matches the client record", ok: norm(name) === norm(f.insured.name), detail: name });
   switch (e.doc) {
-    case "acord125":
-      return result("acord125", [
+    case "application":
+      return result("application", [
         insured(e.namedInsured),
-        { label: "Effective date matches the request", ok: e.effectiveDate === f.effectiveDate, detail: e.effectiveDate },
-        { label: "Total insured value matches the submission", ok: e.tiv === f.statedTiv, detail: usd(e.tiv) },
-        { label: "Signed by the insured", ok: e.signedByInsured },
-        { label: "Signed by the producer", ok: e.signedByProducer },
+        { label: "Effective date is in the future", ok: e.effectiveDate > asOf, detail: e.effectiveDate },
+        { label: "Number of locations matches the client record", ok: e.locationCount === f.locations.length, detail: `${e.locationCount} given, ${f.locations.length} on record` },
+        { label: "Annual sales given", ok: e.annualSales > 0, detail: usd(e.annualSales) },
+        { label: "Liquor share of sales given", ok: e.liquorPct >= 0 && e.liquorPct <= 100, detail: `${e.liquorPct}%` },
+        { label: "Years in business given", ok: e.yearsInBusiness >= 0, detail: String(e.yearsInBusiness) },
+        { label: "Prior claims count given", ok: e.priorLossCount >= 0, detail: String(e.priorLossCount) },
       ]);
     case "sov": {
       const sum = Math.round(e.locationTotals.reduce((a, b) => a + b, 0) * 100) / 100;
@@ -35,7 +37,7 @@ export function validate(e: Extracted, f: SubmissionFacts, asOf: string): Valida
         insured(e.namedInsured),
         { label: `All ${f.locations.length} locations listed`, ok: e.locationTotals.length === f.locations.length, detail: `${e.locationTotals.length} listed` },
         { label: "Location values add up to the schedule total", ok: sum === e.statedTotal, detail: `locations add to ${usd(sum)}, schedule says ${usd(e.statedTotal)}` },
-        { label: "Schedule total matches the application", ok: e.statedTotal === f.statedTiv, detail: `${usd(e.statedTotal)} vs ${usd(f.statedTiv)} on the application` },
+        { label: "Schedule total matches the expiring policy on file", ok: e.statedTotal === f.statedTiv, detail: `${usd(e.statedTotal)} vs ${usd(f.statedTiv)} on file` },
       ]);
     }
     case "loss_runs": {
