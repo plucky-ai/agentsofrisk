@@ -1,8 +1,8 @@
 // Grounding checks: every value the model extracts, and every dollar amount it
 // writes, must literally appear in a source we trust (the inbound document, the
-// claim file or a tool result). Pure functions, no model involved.
+// submission file, the appetite guide or a tool result). Pure functions, no model involved.
 
-import type { Check, Extracted } from "../claims/types.ts";
+import type { Check, Extracted } from "../submission/types.ts";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -30,7 +30,7 @@ const hasNumber = (numbers: number[], n: number) => numbers.some((x) => Math.abs
 
 /**
  * Check each extracted field against the document text it was supposedly read from.
- * Booleans (signed, back side present) are judgments and are not checked here.
+ * Booleans (signed, UL 300) are judgments and are not checked here.
  */
 export function groundExtraction(e: Extracted, source: string): Check[] {
   const flat = norm(source);
@@ -41,20 +41,23 @@ export function groundExtraction(e: Extracted, source: string): Check[] {
   const date = (label: string, v: string): Check => ({ label: `${label} appears in document`, ok: dates.includes(v), detail: v });
 
   switch (e.doc) {
-    case "photos":
-      return [num("Photo count", e.count), num("Usable photo count", e.usable)];
-    case "title":
-      return [str("VIN", e.vin), str("Owner", e.owner), ...(e.lienholderOnTitle ? [str("Lienholder", e.lienholderOnTitle)] : [])];
-    case "payoff":
-      return [str("Lender", e.lender), str("Account number", e.account), num("Payoff amount", e.amount), date("Good-through date", e.goodThrough)];
-    case "poa":
-      return [str("Signer", e.signer), str("VIN", e.vin)];
-    case "odometer":
-      return [str("Signer", e.signer), num("Mileage", e.miles)];
-    case "valuation":
-      return [str("VIN", e.vin), num("ACV", e.acv)];
-    case "police":
-      return [str("Report number", e.reportNumber), date("Crash date", e.crashDate), ...e.unitVins.map((v, i) => str(`Unit ${i + 1} VIN`, v))];
+    case "acord125":
+      return [str("Named insured", e.namedInsured), date("Effective date", e.effectiveDate), num("Total insured value", e.tiv), num("Prior loss count", e.priorLossCount)];
+    case "sov":
+      return [str("Named insured", e.namedInsured), ...e.locationTotals.map((v, i) => num(`Location ${i + 1} total`, v)), num("Schedule total", e.statedTotal)];
+    case "loss_runs":
+      return [
+        str("Named insured", e.namedInsured),
+        date("Valuation date", e.valuationDate),
+        ...e.policyYears.map((y) => num(`Policy year ${y}`, y)),
+        num("Claim count", e.claimCount),
+        num("Total incurred", e.totalIncurred),
+        num("Largest loss", e.largestLoss),
+      ];
+    case "hood":
+      return [str("Contractor", e.vendor), date("Service date", e.serviceDate), num("Locations covered", e.locationsCovered)];
+    case "liquor":
+      return [str("Named insured", e.namedInsured), num("Liquor percent", e.liquorPct)];
   }
 }
 
@@ -62,9 +65,10 @@ export function groundExtraction(e: Extracted, source: string): Check[] {
 export function ungroundedAmounts(text: string, corpus: string): string[] {
   const known = numbersIn(corpus);
   const bad: string[] = [];
-  for (const m of text.matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)) {
-    const n = Number(m[1].replace(/,/g, ""));
-    if (!hasNumber(known, n)) bad.push(m[0]);
+  for (const m of text.matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)(\s?(?:k|m|mm|million|thousand)\b)?/gi)) {
+    const scale = /^m|million/i.test((m[2] ?? "").trim()) ? 1_000_000 : /^k|thousand/i.test((m[2] ?? "").trim()) ? 1_000 : 1;
+    const n = Number(m[1].replace(/,/g, "")) * scale;
+    if (!hasNumber(known, n)) bad.push(m[0].trim());
   }
   return bad;
 }

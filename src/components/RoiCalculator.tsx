@@ -3,34 +3,33 @@
 import { useState } from "react";
 
 type Inputs = {
-  claims: number;
-  waitDays: number;
-  reduction: number;
-  dailyCost: number;
+  submissions: number;
+  incomplete: number;
   chaseMinutes: number;
   hourly: number;
+  absorbed: number;
 };
 
+/** Every input is the reader's assumption. None of the defaults is a benchmark. */
 const FIELDS: { key: keyof Inputs; label: string; hint: string; min: number; max: number; step: number; fmt: (n: number) => string }[] = [
-  { key: "claims", label: "Total-loss claims per year", hint: "Mid-size personal auto carrier", min: 1000, max: 60000, step: 1000, fmt: (n) => n.toLocaleString() },
-  { key: "waitDays", label: "Days waiting on documents", hint: "Elapsed days with an open doc request", min: 2, max: 30, step: 1, fmt: (n) => `${n} days` },
-  { key: "reduction", label: "Wait time the agent removes", hint: "A pilot target, not a proven result", min: 10, max: 80, step: 5, fmt: (n) => `${n}%` },
-  { key: "dailyCost", label: "Rental and storage cost per day", hint: "Blended across claims with each", min: 20, max: 150, step: 5, fmt: (n) => `$${n}` },
-  { key: "chaseMinutes", label: "Adjuster minutes chasing, per claim", hint: "Calls, emails, re-requests, diaries", min: 15, max: 240, step: 15, fmt: (n) => `${n} min` },
-  { key: "hourly", label: "Loaded adjuster cost per hour", hint: "Salary, benefits and overhead", min: 30, max: 120, step: 5, fmt: (n) => `$${n}` },
+  { key: "submissions", label: "Submissions per month", hint: "Assumption: one program's inbox", min: 50, max: 5000, step: 50, fmt: (n) => n.toLocaleString("en-US") },
+  { key: "incomplete", label: "Share incomplete on arrival", hint: "Assumption: missing or unusable documents", min: 5, max: 95, step: 5, fmt: (n) => `${n}%` },
+  { key: "chaseMinutes", label: "Underwriter minutes per chase", hint: "Assumption: emails, re-requests, re-checks", min: 5, max: 120, step: 5, fmt: (n) => `${n} min` },
+  { key: "hourly", label: "Loaded underwriter cost per hour", hint: "Assumption: salary, benefits and overhead", min: 30, max: 200, step: 5, fmt: (n) => `$${n}` },
+  { key: "absorbed", label: "Chasing the agent takes over", hint: "Assumption: a pilot target, not a result", min: 10, max: 90, step: 5, fmt: (n) => `${n}%` },
 ];
 
-const money = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1000).toLocaleString()}K`);
+const money = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1000).toLocaleString("en-US")}K`);
+
+const HOURS_PER_FTE = 1600;
 
 export function RoiCalculator() {
-  const [v, setV] = useState<Inputs>({ claims: 12000, waitDays: 12, reduction: 50, dailyCost: 60, chaseMinutes: 90, hourly: 55 });
+  const [v, setV] = useState<Inputs>({ submissions: 500, incomplete: 50, chaseMinutes: 30, hourly: 80, absorbed: 50 });
 
-  const daysSaved = v.waitDays * (v.reduction / 100);
-  const indemnityAdj = v.claims * daysSaved * v.dailyCost;
-  const AUTOMATED = 0.7; // share of chasing work the agent absorbs
-  const hours = (v.claims * v.chaseMinutes * AUTOMATED) / 60;
-  const labor = hours * v.hourly;
-  const fte = hours / 1600;
+  const chased = v.submissions * 12 * (v.incomplete / 100);
+  const hours = (chased * v.chaseMinutes * (v.absorbed / 100)) / 60;
+  const cost = hours * v.hourly;
+  const fte = hours / HOURS_PER_FTE;
 
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
@@ -47,12 +46,12 @@ export function RoiCalculator() {
         ))}
       </div>
       <div className="pb-dark flex flex-col gap-6 p-7 sm:p-9">
-        <div className="text-[14px] font-medium text-white/60">A year, illustrated</div>
-        <Stat label="Cycle time removed per claim" value={`${daysSaved.toFixed(1)} days`} />
-        <Stat label="Rental and storage avoided" value={money(indemnityAdj)} />
-        <Stat label="Adjuster hours returned" value={`${Math.round(hours).toLocaleString()}`} sub={`About ${fte.toFixed(1)} FTE, or ${money(labor)}`} />
+        <div className="text-[14px] font-medium text-white/60">A year, from your assumptions</div>
+        <Stat label="Incomplete submissions chased" value={Math.round(chased).toLocaleString("en-US")} />
+        <Stat label="Underwriter hours returned" value={Math.round(hours).toLocaleString("en-US")} sub={`About ${fte.toFixed(1)} FTE at ${HOURS_PER_FTE.toLocaleString("en-US")} hours a year`} />
+        <Stat label="Cost of that time" value={money(cost)} />
         <p className="mt-auto border-t border-white/20 pt-5 text-[13px] leading-relaxed text-white/60">
-          Assumes the agent absorbs {AUTOMATED * 100}% of chasing work and 1,600 productive hours per FTE. Leaves out subrogation, retention and avoided penalties. Replace every input with the carrier&apos;s own data.
+          Arithmetic on the inputs you set, nothing more. The starting values are placeholders, not benchmarks. It leaves out accounts won by quoting sooner, which we have not measured.
         </p>
       </div>
     </div>

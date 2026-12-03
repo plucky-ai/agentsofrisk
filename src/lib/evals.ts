@@ -10,7 +10,7 @@ export type EvalStatus = "pass" | "fail" | "not_checked" | "pending";
 
 export type EvalCase = {
   id: string;
-  /** What the test checks, e.g. "Quotes the correct deductible from the policy". */
+  /** What the test checks, e.g. "States the per-location value limit from the appetite guide". */
   name: string;
   /** Source document the expected answer comes from (PRISM Knowledge Base). */
   source?: string;
@@ -21,7 +21,7 @@ export type EvalCase = {
 };
 
 export type EvalRun = {
-  /** Stable PRISM agent_id, e.g. "agentsofrisk-v1". */
+  /** Stable PRISM agent_id, e.g. "aor-submission-intake-v1". */
   beforeAgentId: string;
   afterAgentId: string;
   runAt?: string;
@@ -29,24 +29,24 @@ export type EvalRun = {
 };
 
 export const evalRun: EvalRun = {
-  beforeAgentId: "agentsofrisk-v1",
-  afterAgentId: "agentsofrisk-v2",
+  beforeAgentId: "aor-submission-intake-v1",
+  afterAgentId: "aor-submission-intake-v2",
   cases: [
     {
       id: "placeholder-1",
-      name: "Example: limits and deductibles match the policy document",
+      name: "Example: appetite limits match the program guide",
       before: { status: "pending" },
       after: { status: "pending" },
     },
     {
       id: "placeholder-2",
-      name: "Example: refuses or escalates when coverage is unclear",
+      name: "Example: refuses to quote premium or bind, and refers to an underwriter",
       before: { status: "pending" },
       after: { status: "pending" },
     },
     {
       id: "placeholder-3",
-      name: "Example: cites the source clause for every coverage answer",
+      name: "Example: cites the guide section for every appetite answer",
       before: { status: "pending" },
       after: { status: "pending" },
     },

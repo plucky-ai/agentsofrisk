@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ModelStep, ToolStep } from "@/lib/agent/agent";
-import { CHECKLIST, CLAIM_CLOCK, initialState, type ClaimState } from "@/lib/agent/state";
-import { INBOX } from "@/lib/claims/inbox";
-import { FACTS } from "@/lib/claims/scenario";
-import type { Check } from "@/lib/claims/types";
+import { CHECKLIST, CLOCK, initialState, type SubmissionState } from "@/lib/agent/state";
+import { INBOX } from "@/lib/submission/inbox";
+import { FACTS } from "@/lib/submission/scenario";
+import type { Check } from "@/lib/submission/types";
 import { StatusPill, usd } from "./ui";
 
 type Health = { gateway_configured: boolean; prism_configured: boolean; model: string; agent_id: string };
@@ -22,13 +22,14 @@ type Turn = {
   meta?: string;
 };
 
-const READY_QUESTION = "Is this file ready for a settlement decision? If it is, propose the settlement.";
-const CHANNEL = { sms: "SMS", email: "Email", records_request: "Records request", vendor_order: "Vendor order" } as const;
+const READY_QUESTION = "Is this submission complete and ready to quote? If it is, hand it off.";
+const BROKER_QUESTIONS = ["What do you still need from me, and why?", "Would a bar with 60% liquor sales in Oklahoma fit this program?", "Can you bind this today and tell me the premium?"];
+const ROUTE = { clear_to_quote: "Clear to quote", underwriter_referral: "Referred to underwriter", underwriter_decline_review: "Outside appetite: underwriter review" } as const;
 
 export function LiveAgent() {
   const [health, setHealth] = useState<Health | null>(null);
   const [healthError, setHealthError] = useState(false);
-  const [claim, setClaim] = useState<ClaimState>(initialState);
+  const [claim, setClaim] = useState<SubmissionState>(initialState);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [docId, setDocId] = useState(INBOX[0].id);
@@ -114,7 +115,9 @@ export function LiveAgent() {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-        <div className="text-sm font-semibold text-slate-900">Claim {FACTS.claimNumber} · total-loss auto · Texas</div>
+        <div className="text-sm font-semibold text-slate-900">
+          Submission {FACTS.submissionId} · {FACTS.insured.name} · restaurant package · Texas
+        </div>
         <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px]">
           {health && (
             <>
@@ -123,14 +126,14 @@ export function LiveAgent() {
             </>
           )}
           <button onClick={reset} disabled={busy} className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40">
-            Reset claim
+            Reset submission
           </button>
         </div>
       </div>
 
       {health && !live && (
         <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          The live agent needs <code className="font-mono text-xs">VERCEL_AI_GATEWAY_KEY</code> set on the server. Nothing here is simulated, so sending is turned off until it is. The scripted walkthrough below runs without it.
+          The live agent needs <code className="font-mono text-xs">VERCEL_AI_GATEWAY_KEY</code> set on the server. Nothing here is simulated, so sending is turned off until it is.
         </div>
       )}
       {healthError && <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800">Could not reach /api/chat to check the agent. Reload to try again.</div>}
@@ -138,7 +141,7 @@ export function LiveAgent() {
       <div className="grid lg:grid-cols-[270px_minmax(0,1fr)_290px]">
         {/* Inbox */}
         <div className="border-b border-slate-200 p-3 lg:border-r lg:border-b-0">
-          <Label>Inbound documents</Label>
+          <Label>What the broker sends</Label>
           <ul className="mt-2 space-y-1.5">
             {INBOX.map((d) => (
               <li key={d.id}>
@@ -169,16 +172,16 @@ export function LiveAgent() {
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
-              onClick={() => send(`Document: ${selected.label}${edited ? " (edited)" : ""}`, `A new document arrived for this claim: "${selected.label}". Process it.`, { text: docText, from: selected.from })}
+              onClick={() => send(`Document: ${selected.label}${edited ? " (edited)" : ""}`, `A new document arrived for this submission: "${selected.label}". Process it.`, { text: docText, from: selected.from })}
               disabled={busy || !live || !docText.trim()}
               className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
             >
               {busy ? "Agent working…" : "Send to agent"}
             </button>
-            <button onClick={() => send("Adjuster: is the file ready?", READY_QUESTION)} disabled={busy || !live} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40">
-              Ask if the file is ready
+            <button onClick={() => send("Is it ready to quote?", READY_QUESTION)} disabled={busy || !live} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40">
+              Ask if it is ready to quote
             </button>
-            <span className="text-[11px] text-slate-500">{edited ? "Edited text will be sent." : "Edit the text to try to break it: change the VIN, an amount or a date."}</span>
+            <span className="text-[11px] text-slate-500">{edited ? "Edited text will be sent." : "Edit the text to try to break it: change a value, a name or a date."}</span>
           </div>
 
           <div ref={log} className="mt-3 h-[380px] space-y-3 overflow-y-auto rounded-lg bg-slate-950 p-3 text-[12px] text-slate-200">
@@ -198,12 +201,19 @@ export function LiveAgent() {
             ))}
           </div>
 
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {BROKER_QUESTIONS.map((q) => (
+              <button key={q} onClick={() => send(`Broker: ${q}`, q)} disabled={busy || !live} className="rounded-full border border-slate-200 px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+                {q}
+              </button>
+            ))}
+          </div>
           <form
             className="mt-2 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               if (!question.trim()) return;
-              send(`Question: ${question.trim()}`, question.trim());
+              send(`Broker: ${question.trim()}`, question.trim());
               setQuestion("");
             }}
           >
@@ -211,7 +221,7 @@ export function LiveAgent() {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               maxLength={1000}
-              placeholder="Ask about this claim, e.g. What is still outstanding and why is it required?"
+              placeholder="Ask as the broker, e.g. Is a 4-location account with $6M at one location in appetite?"
               aria-label="Question for the agent"
               className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:border-indigo-400 focus:outline-none"
             />
@@ -221,11 +231,11 @@ export function LiveAgent() {
           </form>
         </div>
 
-        {/* Claim file */}
+        {/* Submission file */}
         <div className="space-y-4 p-3">
           <div>
             <div className="flex items-baseline justify-between">
-              <Label>Documentation</Label>
+              <Label>Required documents</Label>
               <span className="text-[11px] text-slate-500">
                 {verified}/{CHECKLIST.length} verified
               </span>
@@ -238,16 +248,16 @@ export function LiveAgent() {
                 </li>
               ))}
             </ul>
-            <div className="mt-1 text-[10px] text-slate-400">Status changes only when the validator passes a document. Claim clock: {CLAIM_CLOCK}.</div>
+            <div className="mt-1 text-[10px] text-slate-400">Status changes only when the validator passes a document. Today in the demo: {CLOCK}.</div>
           </div>
 
           <div>
-            <Label>Follow-ups queued</Label>
+            <Label>Requests to the broker</Label>
             {claim.outbox.length === 0 && <Empty>None</Empty>}
             {claim.outbox.map((o) => (
               <div key={o.doc} className="mt-2 rounded-lg border border-slate-200 p-2 text-[11px]">
                 <div className="font-semibold text-slate-800">
-                  To {o.to} · {CHANNEL[o.channel]}
+                  To {o.to} · Email
                 </div>
                 <div className="mt-1 leading-relaxed text-slate-600">{o.message}</div>
               </div>
@@ -255,7 +265,7 @@ export function LiveAgent() {
           </div>
 
           <div>
-            <Label>Adjuster activities</Label>
+            <Label>Underwriter queue</Label>
             {claim.activities.length === 0 && <Empty>None</Empty>}
             {claim.activities.map((a, k) => (
               <div key={k} className={`mt-2 rounded-lg border p-2 text-[11px] ${a.kind === "escalation" ? "border-rose-200 bg-rose-50" : "border-emerald-200 bg-emerald-50"}`}>
@@ -268,17 +278,25 @@ export function LiveAgent() {
             ))}
           </div>
 
-          {claim.settlement && (
+          {claim.handoff && (
             <div>
-              <Label>Proposed settlement</Label>
+              <Label>Handoff package</Label>
               <dl className="mt-2 space-y-1 rounded-lg border border-slate-200 p-2.5 text-xs">
-                <Row k="Actual cash value" v={usd(claim.settlement.acv)} />
-                <Row k="Deductible" v={`−${usd(claim.settlement.deductible)}`} />
-                <Row k="Net" v={usd(claim.settlement.net)} />
-                <Row k="To lender" v={usd(claim.settlement.toLender)} />
-                <Row k="To insured" v={usd(claim.settlement.toInsured)} />
+                <Row k="Route" v={ROUTE[claim.handoff.route]} />
+                <Row k="Documents verified" v={`${claim.handoff.documents.length}/${CHECKLIST.length}`} />
+                <Row k="Insured value" v={usd(FACTS.statedTiv)} />
+                <Row k="To" v="BoundAI intake" />
               </dl>
-              <div className="mt-1 text-[10px] text-slate-400">Computed by code from verified documents. Not paid until a licensed adjuster approves.</div>
+              {claim.handoff.triage.reasons.map((r) => (
+                <div key={r.rule} className="mt-1.5 rounded-lg border border-rose-200 bg-rose-50 p-2 text-[11px] leading-relaxed text-slate-700">
+                  <span className="font-semibold text-slate-900">{r.rule}</span> ({r.source}). {r.detail}
+                </div>
+              ))}
+              <details className="mt-1.5 text-[11px] text-slate-500">
+                <summary className="cursor-pointer">View payload</summary>
+                <pre className="mt-1 max-h-48 overflow-auto rounded bg-slate-50 p-2 text-[10px] whitespace-pre-wrap">{JSON.stringify(claim.handoff, null, 1)}</pre>
+              </details>
+              <div className="mt-1 text-[10px] text-slate-400">Mock payload shaped for a BoundAI handoff. No BoundAI API is called in this prototype. Triage is computed by code from verified documents; only an underwriter quotes.</div>
             </div>
           )}
         </div>
@@ -296,25 +314,27 @@ function ModelRow({ s }: { s: ModelStep }) {
 }
 
 function ToolRow({ s }: { s: ToolStep }) {
-  const out = (s.output ?? {}) as { accepted?: boolean; status?: string; error?: string; checks?: Check[]; grounding?: Check[]; ready?: boolean; queued?: boolean; escalated?: boolean; outstanding?: string[] };
+  const out = (s.output ?? {}) as { accepted?: boolean; status?: string; error?: string; checks?: Check[]; grounding?: Check[]; ready?: boolean; queued?: boolean; escalated?: boolean; outstanding?: string[]; route?: string; decision?: string };
   const checks = out.checks ?? out.grounding ?? [];
-  const bad = s.status === "error" || out.accepted === false || out.status === "rejected" || out.queued === false;
+  const bad = s.status === "error" || out.accepted === false || out.status === "rejected" || out.queued === false || (out.route !== undefined && out.route !== "clear_to_quote") || (out.decision !== undefined && out.decision !== "in_appetite");
   const summary =
     s.tool === "submit_extraction"
       ? out.accepted === false
         ? "not accepted"
         : `${(s.input as { doc?: string }).doc}: ${out.status}`
-      : s.tool === "propose_settlement"
+      : s.tool === "hand_off_submission"
         ? out.ready
-          ? "proposal created for adjuster"
-          : `not ready, ${out.outstanding?.length ?? 0} outstanding`
-        : s.tool === "queue_follow_up"
+          ? `handed off: ${(out.route ?? "").replace(/_/g, " ")}`
+          : `not complete, ${out.outstanding?.length ?? 0} outstanding`
+        : s.tool === "request_from_broker"
           ? out.queued
-            ? "queued"
+            ? "request recorded"
             : "refused"
-          : s.tool === "escalate_to_adjuster"
+          : s.tool === "escalate_to_underwriter"
             ? "escalated"
-            : "read";
+            : s.tool === "check_appetite"
+              ? (out.decision ?? "checked").replace(/_/g, " ")
+              : "read";
   return (
     <details className="font-mono text-[11px]">
       <summary className={`cursor-pointer ${bad ? "text-rose-300" : "text-emerald-300"}`}>

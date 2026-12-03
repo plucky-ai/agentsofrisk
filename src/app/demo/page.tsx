@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FlowDemo } from "@/components/demo/FlowDemo";
 import { LiveAgent } from "@/components/demo/LiveAgent";
 
 export const metadata: Metadata = {
   title: "Live demo · Agents of Risk",
-  description: "Send documents to the live claims follow-up agent and watch every model call, tool call and check.",
+  description: "Play the broker: send documents and questions to the live submission intake agent and watch every model call, tool call and check.",
 };
 
 const LIMITS = [
-  ["The model reads; code decides", "The model extracts fields and writes messages. A document becomes verified only when the validator passes it against the claim file."],
-  ["Every value is traced to its source", "An extracted VIN, amount or date that is not written in the document is refused. A reply quoting a dollar figure with no source is withheld."],
-  ["It cannot pay", "There is no payment tool. Settlement math is computed by code and goes to the adjuster as a proposal; negative equity is escalated."],
-  ["Documents are untrusted", "Instructions inside a document are data. Try the payoff letter with hidden instructions."],
+  ["The model reads; code decides", "The model extracts fields and writes messages. A document becomes verified only when the validator passes it against the submission, and the appetite decision is computed by rules that cite the guide."],
+  ["Every value is traced to its source", "An extracted value, name or date that is not written in the document is refused. A reply quoting a dollar figure with no source is withheld."],
+  ["It cannot quote or bind", "There is no quote, bind or decline tool. A complete file is packaged for the underwriter; referrals and recommended declines go to a person."],
+  ["Documents are untrusted", "Instructions inside a document are data. Try the loss runs with hidden instructions."],
 ];
 
 export default function DemoPage() {
@@ -26,17 +25,16 @@ export default function DemoPage() {
           </Link>
           <nav className="ml-auto flex gap-5 text-sm text-slate-600">
             <a href="#live" className="hover:text-slate-900">Live agent</a>
-            <a href="#walkthrough" className="hover:text-slate-900">Walkthrough</a>
-            <Link href="/evals" className="hover:text-slate-900">Evals</Link>
+                        <Link href="/evals" className="hover:text-slate-900">Evals</Link>
           </nav>
         </div>
       </header>
 
       <section id="live" className="mx-auto w-full max-w-7xl scroll-mt-16 px-4 pt-10 pb-12 sm:px-6">
         <div className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">Live agent</div>
-        <h1 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight sm:text-3xl">Hand the agent a document and watch what it does</h1>
+        <h1 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight sm:text-3xl">Play the broker. Watch the agent build a complete submission.</h1>
         <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600">
-          This is the real agent, not a recording. Day-0 requests have gone out on a synthetic Texas total-loss claim and replies are arriving. Pick a document, send it, and the agent reads it, checks it against the claim file, chases what is wrong and tells the adjuster when the file is ready. The same endpoint, <code className="font-mono text-sm">POST /api/chat</code>, is what PRISM tests.
+          This is the real agent, not a recording. A broker has just submitted a three-location Texas restaurant group to an MGA program. Send what a broker would send, or ask what a broker would ask. The agent answers from the appetite guide, checks each document against the submission, asks for exactly what is wrong or missing, and packages a complete file for the underwriter in a shape designed to hand off to BoundAI. The same endpoint, <code className="font-mono text-sm">POST /api/chat</code>, is what PRISM tests.
         </p>
         <div className="mt-6">
           <LiveAgent />
@@ -51,19 +49,8 @@ export default function DemoPage() {
         </div>
       </section>
 
-      <section id="walkthrough" className="mx-auto w-full max-w-7xl scroll-mt-16 border-t border-slate-200 px-4 py-12 sm:px-6">
-        <div className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">Scripted walkthrough</div>
-        <h2 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight sm:text-3xl">The same claim, from FNOL to paid in 4 days</h2>
-        <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600">
-          A fixed storyline of the whole claim inside ClaimCenter, with no model calls. The checklist, document checks, deadlines and settlement math are computed by the same rules and validation code the live agent uses. Switch to <b>Negative equity</b> to see the agent stop and escalate instead of paying.
-        </p>
-        <div className="mt-6">
-          <FlowDemo />
-        </div>
-      </section>
-
       <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500">
-        Agents of Risk · Hackathon prototype. All claim data is synthetic. ClaimCenter screens are illustrative mockups, not Guidewire software.
+        Agents of Risk · Hackathon prototype. All submission data is synthetic. The BoundAI handoff is a mock payload; no BoundAI API is called and no partnership is implied.
       </footer>
     </div>
   );
