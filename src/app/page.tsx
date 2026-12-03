@@ -33,9 +33,14 @@ export default function Home() {
           <h1 className="pb-h1 rise mx-auto mt-4 max-w-[17ch]">{HOME.headline}</h1>
           <p className="pb-lede rise rise-2 mx-auto mt-7 max-w-[36em]">{HOME.lede}</p>
           <div className="rise rise-3 mt-10 flex flex-col items-center sm:mt-12">
-            <a className="pb-button" href="#demo">
-              Watch a claim close in 4 days
-            </a>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a className="pb-button" href="#demo">
+                Watch a claim close in 4 days
+              </a>
+              <Link className="pb-button" href="/demo">
+                Try the live agent
+              </Link>
+            </div>
             <a className="pb-link mt-7 inline-block" href="#how">
               See how it works <span aria-hidden="true">↓</span>
             </a>
