@@ -67,7 +67,7 @@ function Grid({ head, rows, compact }: { head: string[]; rows: React.ReactNode[]
   );
 }
 
-const AGENT = <span className="font-medium text-indigo-700">Agents of Risk (svc)</span>;
+const AGENT = <span className="font-medium text-[#1d2833]">Agents of Risk (svc)</span>;
 
 export function ClaimCenter({ tab, step, checklist, variant, decideBy }: { tab: Tab; step: Step; checklist: Requirement[]; variant: Variant; decideBy?: string }) {
   const closed = step.id === "close";
@@ -144,7 +144,7 @@ export function ClaimCenter({ tab, step, checklist, variant, decideBy }: { tab: 
           {tab === "documents" && (
             <>
               <div className="text-[13px] font-semibold text-[#22313f]">Documents</div>
-              <Panel title={`Required documents (Agents of Risk) · ${verified}/${checklist.length} verified`} right={<span className="font-normal text-indigo-700">rule pack: TX personal auto v3</span>}>
+              <Panel title={`Required documents (Agents of Risk) · ${verified}/${checklist.length} verified`} right={<span className="font-normal text-[#1d2833]">rule pack: TX personal auto v3</span>}>
                 <Grid
                   head={["Document", "From", "Why", "Source", "Status"]}
                   rows={checklist.map((r) => [r.name, r.from, r.reason, <span key="s" className="text-[#5b6b7c]">{r.source}</span>, <StatusPill key="p" s={step.status[r.doc]} />])}
