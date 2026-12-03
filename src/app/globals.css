@@ -411,7 +411,7 @@ body {
   background: #000;
   color: #fff;
 }
-/* A night interchange along the bottom edge that fades up into the black,
+/* A container port at night along the bottom edge that fades up into the black,
    with a row of documents across it. */
 .pb-dark .close-art {
   position: absolute;
