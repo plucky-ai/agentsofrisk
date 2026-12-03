@@ -50,7 +50,7 @@ export const BUILD = {
   },
   whyIntake: {
     title: "Why it matters for submission intake.",
-    body: "Appetite rules, document checklists and prompts decide what a broker is told. When several agents change them in the same hour, each change still lands in order, tested, with a record a program’s compliance team can read.",
+    body: "Appetite rules, document checklists and prompts decide what a business owner is told. When several agents change them in the same hour, each change still lands in order, tested, with a record an agency principal can read.",
   },
 } as const;
 
@@ -62,13 +62,13 @@ export const SYSTEMS: {
   rows: readonly { name: string; kind: "Required" | "Optional"; intake: string; status: SystemStatus; detail: string }[];
 } = {
   headline: "Each event system, in submission intake.",
-  lede: "What each one does when a broker sends a commercial submission, and whether it runs today.",
+  lede: "What each one does when a business owner asks their agency for a quote, and whether it runs today.",
   rows: [
     {
       name: "PRISM",
       kind: "Required",
       intake:
-        "One session per submission. Every model call, tool call and document check is recorded, so an underwriter can replay why a file was referred. The program’s appetite guide goes in the Knowledge Base and PRISM writes tests from it.",
+        "One session per conversation. Every model call, tool call and document check is recorded, so the broker can replay why a file was held for review. The target market’s appetite guide goes in the Knowledge Base and PRISM writes tests from it.",
       status: "Built, not yet run",
       detail: "Tracing is in the agent. No traces sent and no test run yet.",
     },
@@ -84,7 +84,7 @@ export const SYSTEMS: {
       name: "Tavily",
       kind: "Optional",
       intake:
-        "Checks the insured against the public web: that the business exists and that its website matches the operations on the application. A mismatch goes to the underwriter with the source.",
+        "Checks the insured against the public web: that the business exists and that its website matches the operations on the application. A mismatch goes to the broker with the source.",
       status: "Planned",
       detail: "Web text would be treated as untrusted, like any document.",
     },
@@ -92,7 +92,7 @@ export const SYSTEMS: {
       name: "Clerk",
       kind: "Optional",
       intake:
-        "Signs brokers and underwriters in. A broker sees only their own submissions, and only an underwriter can act on a referral or a decline.",
+        "Signs agency staff in. A broker sees only their own clients, and only a licensed broker can act on a file held for review.",
       status: "Planned",
       detail: "The demo runs on one synthetic submission with no sign-in.",
     },
@@ -100,9 +100,9 @@ export const SYSTEMS: {
       name: "ElevenLabs",
       kind: "Optional",
       intake:
-        "A phone line for brokers. The agent says what is missing and takes answers by voice, then writes them to the same checked file.",
+        "A real phone line and a natural voice for owners. The demo takes and plays voice messages with the browser’s own speech, through the same agent and checks.",
       status: "Not in use",
-      detail: "The text agent comes first; PRISM tests the text endpoint.",
+      detail: "Voice messages work in the demo without it; PRISM tests the text endpoint.",
     },
     {
       name: "Block Convey models",
