@@ -1,40 +1,29 @@
 import type { Metadata } from "next";
+
+import { SiteFooter, SiteHeader } from "@/components/site";
 import { evalRun, type EvalStatus } from "@/lib/evals";
 
 export const metadata: Metadata = {
-  title: "PRISM evals",
-  description: "Before/after PRISM test results for our agent.",
+  title: "Test results",
+  description: "PRISM test results for the agent, before and after each fix.",
 };
 
-const statusStyles: Record<EvalStatus, { label: string; className: string }> = {
-  pass: {
-    label: "Pass",
-    className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
-  },
-  fail: {
-    label: "Fail",
-    className: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-  },
-  not_checked: {
-    label: "Not checked",
-    className: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  },
-  pending: {
-    label: "Pending",
-    className: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
-  },
+const STATUS: Record<EvalStatus, { label: string; dot: string }> = {
+  pass: { label: "Pass", dot: "bg-[#1f8a4c]" },
+  fail: { label: "Fail", dot: "bg-[var(--mark)]" },
+  not_checked: { label: "Not checked", dot: "bg-[#c9a227]" },
+  pending: { label: "Pending", dot: "bg-[#c4c4c2]" },
 };
 
 function StatusBadge({ status, traceId }: { status: EvalStatus; traceId?: string }) {
-  const { label, className } = statusStyles[status];
+  const { label, dot } = STATUS[status];
   return (
-    <div className="flex flex-col gap-1">
-      <span className={`inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-medium ${className}`}>
+    <div className="flex flex-col gap-1.5">
+      <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--rule-2)] bg-white px-3 py-1 text-[13px] font-medium whitespace-nowrap text-[var(--ink)]">
+        <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />
         {label}
       </span>
-      {traceId && (
-        <code className="font-mono text-xs text-zinc-500 break-all">{traceId}</code>
-      )}
+      {traceId && <code className="font-mono text-xs break-all text-[var(--ink-3)]">{traceId}</code>}
     </div>
   );
 }
@@ -45,74 +34,68 @@ function passCount(side: "before" | "after") {
 
 export default function EvalsPage() {
   const total = evalRun.cases.length;
-  const isPlaceholder = evalRun.cases.every(
-    (c) => c.before.status === "pending" && c.after.status === "pending",
-  );
+  const isPlaceholder = evalRun.cases.every((c) => c.before.status === "pending" && c.after.status === "pending");
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-12 sm:px-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">PRISM evals</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          Before/after results from PRISM &ldquo;Test your AI&rdquo;: where the agent broke, the
-          fix, and the re-test on the same tests.
+    <>
+      <SiteHeader />
+      <main className="pb-container pt-20 pb-24 sm:pt-28 sm:pb-36">
+        <p className="pb-label rise">Proven reliability</p>
+        <h1 className="pb-h2 rise mt-3 max-w-[18ch]">Where the agent broke, and proof the fix held.</h1>
+        <p className="pb-lede rise rise-2 mt-5 max-w-[32em]">
+          Results from PRISM &ldquo;Test your AI&rdquo;: the same tests, run before and after each fix, with a trace for every result.
         </p>
-      </header>
 
-      {isPlaceholder && (
-        <div className="rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-          Placeholder: no PRISM runs yet. Results will appear here once &ldquo;Test your AI&rdquo;
-          has run against <code className="font-mono">/api/chat</code>. Edit{" "}
-          <code className="font-mono">src/lib/evals.ts</code> to add them.
-        </div>
-      )}
+        {isPlaceholder && (
+          <p className="pb-small rise rise-2 mt-8 max-w-[44em] border-l-2 border-[var(--mark)] pl-4">
+            No PRISM runs yet. Results appear here once &ldquo;Test your AI&rdquo; has run against <code className="font-mono text-[13px]">/api/chat</code>. Add them in{" "}
+            <code className="font-mono text-[13px]">src/lib/evals.ts</code>.
+          </p>
+        )}
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {(["before", "after"] as const).map((side) => (
-          <div key={side} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-            <div className="text-xs uppercase tracking-wide text-zinc-500">
-              {side === "before" ? "Before" : "After"} ·{" "}
-              <code className="font-mono normal-case">
-                {side === "before" ? evalRun.beforeAgentId : evalRun.afterAgentId}
-              </code>
+        <section className="rise rise-3 mt-12 grid gap-5 sm:mt-16 sm:grid-cols-2">
+          {(["before", "after"] as const).map((side) => (
+            <div key={side} className={side === "after" ? "pb-dark p-7 sm:p-9" : "pb-card p-7 sm:p-9"}>
+              <div className={`text-[14px] font-medium ${side === "after" ? "text-white/60" : "text-[var(--ink-3)]"}`}>
+                {side === "before" ? "Before" : "After"} · <code className="font-mono text-[13px]">{side === "before" ? evalRun.beforeAgentId : evalRun.afterAgentId}</code>
+              </div>
+              <div className="mt-3 text-[56px] leading-none font-semibold tracking-[-0.04em] tabular-nums">{isPlaceholder ? "–" : `${passCount(side)}/${total}`}</div>
+              <div className={`mt-2 text-[15px] ${side === "after" ? "text-white/70" : "text-[var(--ink-2)]"}`}>tests passing</div>
             </div>
-            <div className="mt-1 text-3xl font-semibold tabular-nums">
-              {isPlaceholder ? "–" : `${passCount(side)}/${total}`}
-            </div>
-            <div className="text-sm text-zinc-500">tests passing</div>
-          </div>
-        ))}
-      </section>
+          ))}
+        </section>
 
-      <section className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-        <table className="w-full min-w-[560px] text-left text-sm">
-          <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900">
-            <tr>
-              <th className="px-4 py-3 font-medium">Test</th>
-              <th className="px-4 py-3 font-medium">Before</th>
-              <th className="px-4 py-3 font-medium">After</th>
-              <th className="px-4 py-3 font-medium">Fix</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {evalRun.cases.map((c) => (
-              <tr key={c.id} className="align-top">
-                <td className="px-4 py-3">
-                  <div>{c.name}</div>
-                  {c.source && <div className="text-xs text-zinc-500">Source: {c.source}</div>}
-                </td>
-                <td className="px-4 py-3">
-                  <StatusBadge {...c.before} />
-                </td>
-                <td className="px-4 py-3">
-                  <StatusBadge {...c.after} />
-                </td>
-                <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{c.fix ?? "—"}</td>
+        <section className="mt-16 overflow-x-auto sm:mt-20">
+          <table className="pb-rows min-w-[640px]">
+            <thead>
+              <tr>
+                <th>Test</th>
+                <th>Before</th>
+                <th>After</th>
+                <th>Fix</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </main>
+            </thead>
+            <tbody>
+              {evalRun.cases.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    {c.name}
+                    {c.source && <div className="mt-1 text-[13px] font-normal text-[var(--ink-3)]">Source: {c.source}</div>}
+                  </td>
+                  <td>
+                    <StatusBadge {...c.before} />
+                  </td>
+                  <td>
+                    <StatusBadge {...c.after} />
+                  </td>
+                  <td>{c.fix ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

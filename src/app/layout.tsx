@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
+
+import { HOME, SEO_TITLE } from "@/content/home";
+
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const brandFont = Hanken_Grotesk({
+  variable: "--font-brand",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -13,17 +17,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Agents of Risk: AI follow-up agents for claims",
-  description: "AI agents that close documentation gaps on P&C claims, inside Guidewire ClaimCenter, to cut cycle time.",
+  // Other pages set only their own name and get "Name | Agents of Risk".
+  title: { default: SEO_TITLE, template: "%s | Agents of Risk" },
+  description: HOME.lede,
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${brandFont.variable} ${geistMono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

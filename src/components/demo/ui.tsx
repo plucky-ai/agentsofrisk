@@ -1,7 +1,7 @@
 import type { DocStatus } from "@/lib/claims/types";
 
 export const STATUS_STYLE: Record<DocStatus, { label: string; cls: string; dot: string }> = {
-  missing: { label: "Missing", cls: "bg-slate-100 text-slate-600 ring-slate-200", dot: "bg-slate-400" },
+  missing: { label: "Missing", cls: "bg-neutral-100 text-neutral-600 ring-neutral-200", dot: "bg-neutral-400" },
   requested: { label: "Requested", cls: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500" },
   received: { label: "Received", cls: "bg-sky-50 text-sky-800 ring-sky-200", dot: "bg-sky-500" },
   rejected: { label: "Needs fix", cls: "bg-rose-50 text-rose-700 ring-rose-200", dot: "bg-rose-500" },
