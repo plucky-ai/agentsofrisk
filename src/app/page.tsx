@@ -4,6 +4,7 @@ import { FlowDemo } from "@/components/demo/FlowDemo";
 import { CloseArt, FeatureArt } from "@/components/feature-art";
 import { RoiCalculator } from "@/components/RoiCalculator";
 import { SiteFooter, SiteHeader } from "@/components/site";
+import { StackSection } from "@/components/StackSection";
 import { BUYERS, CLOSE, FEATURES, HOME, OPEN_QUESTIONS, PROBLEM, PRODUCTION, ROI, STEPS_HEADLINE, STEPS_LEDE, TRUST, VALUE } from "@/content/home";
 
 /** A section's opening: a quiet label, the headline, then one line under it. */
@@ -227,6 +228,9 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* How it is built, and what each event system does */}
+        <StackSection />
 
         {/* What is still unproven */}
         <section id="open-questions" className={SECTION}>
