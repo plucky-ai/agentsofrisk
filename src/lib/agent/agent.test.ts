@@ -5,7 +5,7 @@ import { INBOX } from "../submission/inbox.ts";
 import { parseState, runAgent, toExtracted } from "./agent.ts";
 import { datesIn, groundExtraction, ungroundedAmounts } from "./grounding.ts";
 import { appetite } from "../submission/requirements.ts";
-import { applyExtraction, handOff, initialState } from "./state.ts";
+import { applyExtraction, handOff, initialState, openingMessage } from "./state.ts";
 
 const doc = (id: string) => INBOX.find((d) => d.id === id)!.text;
 const usage = { inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 5, text: 5, reasoning: undefined } };
@@ -55,6 +55,7 @@ test("an extraction with a number that is not in the document is not accepted", 
   const r = applyExtraction(state, { doc: "loss_runs", namedInsured: INSURED, valuationDate: "2026-11-20", policyYears: [2022, 2023, 2024, 2025, 2026], claimCount: 2, totalIncurred: 21450, largestLoss: 22250 }, doc("loss-runs-ok"));
   assert.equal(r.accepted, false);
   assert.equal(state.status.loss_runs, "missing");
+  assert.equal(state.status.sov, "verified", "intake already read the statement of values");
 });
 
 test("every inbox document's true values are grounded in its own text, and a clean file is clear to quote", () => {
@@ -92,6 +93,13 @@ test("appetite rules cite the guide", () => {
   assert.equal(bar.reasons[0].source, "Appetite guide §3");
   assert.equal(appetite({ state: "CA" }).decision, "decline_recommended");
   assert.equal(appetite({ largestLocationTiv: 6_000_000 }).decision, "refer");
+});
+
+test("the opening text lists exactly the gaps intake flagged", () => {
+  const m = openingMessage();
+  assert.match(m, /^Hi Jordan/);
+  assert.match(m, /still need 3 things: 1\) loss runs .* 2\) the latest hood .* 3\) the signed liquor/);
+  assert.doesNotMatch(m, /ACORD/);
 });
 
 test("reply amounts must come from a known source", () => {
@@ -165,7 +173,7 @@ test("agent loop: an undisclosed loss is referred to the underwriter, never clea
 test("agent loop: nothing is handed off while documents are outstanding", async () => {
   const r = await runAgent({
     messages: [{ role: "user", content: "Is this ready to quote?" }],
-    model: scripted([[{ tool: "hand_off_submission", input: {} }], "Not yet. Five documents are outstanding."]),
+    model: scripted([[{ tool: "hand_off_submission", input: {} }], "Not yet. Three documents are outstanding."]),
   });
   assert.deepEqual((r.steps[0].output as { ready: boolean }).ready, false);
   assert.equal(r.state.handoff, undefined);

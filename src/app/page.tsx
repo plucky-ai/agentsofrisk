@@ -20,7 +20,7 @@ function Intro({ label, headline, lede, measure = "20ch" }: { label?: string; he
 
 const SECTION = "pb-container scroll-mt-24 pt-24 sm:pt-36";
 
-/** The home page: the broker-facing front door for submissions, and the case for it. */
+/** The home page: text and voice follow-up on incomplete submissions, and the case for it. */
 export default function Home() {
   return (
     <>

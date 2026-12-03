@@ -1,6 +1,6 @@
 # Agents of Risk
 
-A broker-facing intake agent for commercial insurance submissions. It answers appetite questions from a program's written guide, says what a submission is missing, checks each document that arrives, and hands a complete file to the underwriter. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
+A follow-up agent for incomplete commercial insurance submissions. After intake flags what is missing, it texts and calls the broker, answers appetite questions from the program's written guide, checks each document that comes back, and hands a complete file to the underwriter. See [`docs/JUDGES.md`](docs/JUDGES.md) for who is judging. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
 
 - `/` : problem, buyers, return and path to production
 - `/demo` : the live agent on one synthetic submission

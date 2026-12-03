@@ -33,10 +33,35 @@ export type SubmissionState = {
   handoff?: Handoff;
 };
 
-/** The submission has just come in: nothing is on file yet. */
+/** What the upstream intake step already read from the broker's first email. */
+const ON_FILE: Extracted[] = [
+  { doc: "acord125", namedInsured: FACTS.insured.name, effectiveDate: FACTS.effectiveDate, tiv: FACTS.statedTiv, priorLossCount: FACTS.statedPriorLosses.count, signedByInsured: true, signedByProducer: true },
+  { doc: "sov", namedInsured: FACTS.insured.name, locationTotals: [3_200_000, 2_650_000, 2_000_000], statedTotal: FACTS.statedTiv },
+];
+
+/**
+ * Where the follow-up agent starts: intake has read the application and the
+ * statement of values, and flagged everything else as missing. Nothing has been asked for yet.
+ */
 export function initialState(): SubmissionState {
-  return { status: Object.fromEntries(CHECKLIST.map((r) => [r.doc, "missing"])), received: {}, outbox: [], activities: [] };
+  const received = Object.fromEntries(ON_FILE.filter((e) => CHECKLIST.some((r) => r.doc === e.doc)).map((e) => [e.doc, e]));
+  return { status: Object.fromEntries(CHECKLIST.map((r) => [r.doc, r.doc in received ? "verified" : "missing"])), received, outbox: [], activities: [] };
 }
+
+/** The first text the agent sends the broker: every gap, each with the guide section behind it. Built by code, not by a model. */
+export function openingMessage(state: SubmissionState = initialState()): string {
+  const gaps = CHECKLIST.filter((r) => state.status[r.doc] !== "verified");
+  const first = FACTS.broker.producer.split(" ")[0];
+  return `Hi ${first}, this is the submissions assistant at ${FACTS.mga}. We have the application and statement of values for ${FACTS.insured.name} (${FACTS.effectiveDate.slice(5).replace("-", "/")} effective). To get this in front of an underwriter we still need ${gaps.length} things: ${gaps.map((r, i) => `${i + 1}) ${SHORT_ASK[r.doc]}`).join("; ")}. You can reply here with a photo or PDF, or just call and leave a message.`;
+}
+
+const SHORT_ASK: Record<DocId, string> = {
+  acord125: "the signed ACORD 125",
+  sov: "a statement of values for every location",
+  loss_runs: "loss runs for the last 5 policy years, valued in the last 90 days",
+  hood: "the latest hood suppression service report for all locations",
+  liquor: "the signed liquor liability questionnaire",
+};
 
 export function submissionFile(state: SubmissionState) {
   const outstanding = CHECKLIST.filter((r) => state.status[r.doc] !== "verified");

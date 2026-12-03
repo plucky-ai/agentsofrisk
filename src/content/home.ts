@@ -29,15 +29,15 @@ export const UNDISCLOSED_LOSS = 182_400;
 export const HEADLINE = "Submissions stall on missing information, not decisions.";
 
 /** Kept under 60 characters so search results show all of it. */
-export const SEO_TITLE = "Agents of Risk | Broker-facing submission intake";
+export const SEO_TITLE = "Agents of Risk | Submission follow-up by text and voice";
 
 export const HOME = {
   /** The line over the headline: who the page is for. */
   audience: "For MGAs and program underwriters",
   headline: HEADLINE,
-  lede: "Agents of Risk is the front door for broker submissions. It answers appetite questions, says what is missing on day one, checks every document that arrives, and hands your underwriter a complete file.",
+  lede: "Agents of Risk follows up on incomplete broker submissions by text and voice. Once intake flags what is missing, it asks the broker for all of it at once, answers their appetite questions, checks every document that comes back, and hands your underwriter a complete file.",
   demoNote:
-    "A synthetic Texas restaurant group. The checklist, document checks and appetite triage are computed by code, not by the model. Send the loss runs with an undisclosed fire to watch the agent refer the file instead of clearing it.",
+    "A synthetic Texas restaurant group. You play the broker on a phone: text the agent, leave a voice message or attach a document. The checklist, document checks and appetite triage are computed by code, not by the model. Attach the loss runs with an undisclosed fire to watch the agent refer the file instead of clearing it.",
 } as const;
 
 /** The call to action that stands where the scripted walkthrough used to be. */
@@ -94,8 +94,8 @@ export type Feature = {
 export const FEATURES: readonly Feature[] = [
   {
     label: "Request",
-    title: "Everything missing, asked for on day one.",
-    body: "The program's own guide decides what a submission needs. The broker gets one message listing every gap, not five emails over two weeks.",
+    title: "Everything missing, asked for in one text.",
+    body: "The program's own guide decides what a submission needs. The broker gets one text and one voicemail listing every gap, not five emails over two weeks.",
     points: ["Each item cites the guide section that requires it", "Appetite questions answered from the guide, with the section", "Same submission, same checklist, every time"],
     art: "request",
     alt: "A checklist titled Required for this submission. Each row is a document and the appetite guide section that requires it, marked as requested.",
@@ -275,7 +275,7 @@ export const PRODUCTION = {
     },
     {
       label: "Stage 3",
-      title: "Front door.",
+      title: "Unattended follow-up.",
       body: "Within the approved guide, the agent answers brokers and requests documents without sign-off. Referrals still go to an underwriter. Then more programs.",
     },
   ],
