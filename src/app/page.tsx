@@ -1,4 +1,4 @@
-import { FlowDemo } from "@/components/demo/FlowDemo";
+import Link from "next/link";
 import { RoiCalculator } from "@/components/RoiCalculator";
 
 function Section({ id, eyebrow, title, intro, children }: { id: string; eyebrow: string; title: string; intro?: React.ReactNode; children: React.ReactNode }) {
@@ -59,7 +59,7 @@ export default function Home() {
             Agents of Risk
           </a>
           <nav className="ml-auto hidden gap-5 text-sm text-slate-600 md:flex">
-            <a href="#demo" className="hover:text-slate-900">Demo</a>
+            <Link href="/demo" className="hover:text-slate-900">Live demo</Link>
             <a href="#problem" className="hover:text-slate-900">Problem</a>
             <a href="#buyers" className="hover:text-slate-900">Who buys</a>
             <a href="#value" className="hover:text-slate-900">Value</a>
@@ -78,7 +78,7 @@ export default function Home() {
             Agents of Risk finds every documentation gap on day 0, chases it in the channel each party actually answers, checks what comes back, and hands the adjuster a decision-ready file. Adjusters make the decisions; the agent handles the follow-up.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#demo" className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800">Watch a claim go from FNOL to paid</a>
+            <Link href="/demo" className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800">Try the live agent</Link>
             <a href="#buyers" className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50">Who it&apos;s for</a>
           </div>
           <dl className="mt-12 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3">
@@ -98,15 +98,20 @@ export default function Home() {
 
       <Section
         id="demo"
-        eyebrow="The flow"
-        title="One total-loss claim, from FNOL to paid in 4 days"
-        intro={
-          <>
-            Step through a synthetic Texas total-loss claim. The checklist, document checks, deadlines and settlement math are computed live by the agent&apos;s rules and validation engine, not hard-coded. Switch to <b>Negative equity</b> to see the agent stop and escalate instead of paying.
-          </>
-        }
+        eyebrow="The demo"
+        title="See it work on a total-loss claim"
+        intro="Hand the live agent a title, a payoff letter or a crash report and watch every model call, tool call and check. Then step through the same claim from FNOL to paid in 4 days."
       >
-        <FlowDemo />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Link href="/demo#live" className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5 hover:border-indigo-400">
+            <h3 className="text-base font-semibold text-slate-900">Live agent →</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">The real agent on a synthetic claim. Edit a document to try to break it, including one with hidden instructions asking it to pay.</p>
+          </Link>
+          <Link href="/demo#walkthrough" className="rounded-2xl border border-slate-200 bg-white p-5 hover:border-slate-400">
+            <h3 className="text-base font-semibold text-slate-900">Scripted walkthrough →</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">The whole claim inside ClaimCenter, day by day, including the negative-equity case where the agent stops and escalates.</p>
+          </Link>
+        </div>
       </Section>
 
       <Section

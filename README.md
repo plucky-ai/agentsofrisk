@@ -1,4 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agents of Risk
+
+AI follow-up agent for P&C claims documentation. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
+
+- `/` : problem, buyers, ROI and path to production
+- `/demo` : the live agent, plus a scripted walkthrough of the whole claim
+- `/evals` : PRISM before/after results
+- `POST /api/chat` : the agent's public chat endpoint (what PRISM "Test your AI" calls)
+
+## Live agent
+
+The agent is a model in a tool loop, called through the [Vercel AI Gateway](https://vercel.com/ai-gateway) with the AI SDK (`src/lib/agent/agent.ts`). The model reads inbound documents and writes messages. Everything else is code (`src/lib/agent/state.ts`, `src/lib/claims/`):
+
+- A document is marked verified only by the validator, after every extracted value is found in the document text and checked against the claim file.
+- Settlement math is computed from verified documents and goes to the adjuster as a proposal. There is no payment tool. Negative equity is escalated.
+- A reply that quotes a dollar amount not found in the claim file, a document or a tool result is withheld and escalated.
+- Document text is passed as untrusted data; instructions inside it are not followed.
+
+### Configure
+
+Copy `.env.example` to `.env.local`, and set the same variables in the Vercel project:
+
+| Variable | Purpose |
+| --- | --- |
+| `VERCEL_AI_GATEWAY_KEY` | Required. AI Gateway key. Without it `/demo` turns sending off and `POST /api/chat` returns 503. |
+| `AI_GATEWAY_MODEL` | Optional. Defaults to `anthropic/claude-sonnet-5.5`. |
+| `PRISM_API_KEY`, `PRISM_PROJECT_ID` | PRISM tracing. One trace per agent turn, with `session_id`, `agent_id` `aor-claims-followup-v1`, and every model call and tool call of the turn in `metadata`. Off until both are set. |
+
+### Call it
+
+```bash
+curl -s https://<app>/api/chat -H 'content-type: application/json' -d '{"question": "What is still outstanding on this claim and why is each item required?"}'
+```
+
+It also accepts OpenAI-style `{"messages": [...]}`, an optional `session_id` (or the `X-Prism-Conversation-Id` header), and `{"document": {"text": "..."}}` to hand it an inbound document. The JSON reply has `reply`, `session_id`, `state` and `trace.steps` (tool, input, output, status). `GET /api/chat` reports whether the gateway and PRISM are configured.
+
+```bash
+npm test
+```
+
+runs the rules, validation and grounding tests, and the agent loop against a scripted model (no network).
 
 ## Getting Started
 
