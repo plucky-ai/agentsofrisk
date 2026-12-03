@@ -1,4 +1,4 @@
-import type { DocStatus } from "@/lib/claims/types";
+import type { DocStatus } from "@/lib/submission/types";
 
 export const STATUS_STYLE: Record<DocStatus, { label: string; cls: string; dot: string }> = {
   missing: { label: "Missing", cls: "bg-neutral-100 text-neutral-600 ring-neutral-200", dot: "bg-neutral-400" },

@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MockLanguageModelV4 } from "ai/test";
-import { INBOX } from "../claims/inbox.ts";
+import { INBOX } from "../submission/inbox.ts";
 import { parseState, runAgent, toExtracted } from "./agent.ts";
 import { datesIn, groundExtraction, ungroundedAmounts } from "./grounding.ts";
-import { applyExtraction, initialState, settle } from "./state.ts";
+import { appetite } from "../submission/requirements.ts";
+import { applyExtraction, handOff, initialState } from "./state.ts";
 
 const doc = (id: string) => INBOX.find((d) => d.id === id)!.text;
 const usage = { inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 5, text: 5, reasoning: undefined } };
@@ -27,7 +28,26 @@ function scripted(turns: ({ tool: string; input: unknown }[] | string)[]) {
   });
 }
 
-const PAYOFF_OK = { doc: "payoff", lender: "Summit Auto Credit", account: "SAC-88412-07", amount: 14212.4, good_through: "2026-12-15" };
+const INSURED = "Whitfield Hospitality Group LLC";
+const FIRST_TEXT =
+  "Hi, this is Dana Whitfield from Riverside Kitchen. Our insurance renews January 1, 2027 and I need a quote. The business is Whitfield Hospitality Group LLC. We have 3 restaurants in Austin, 9 years in business, about $6,400,000 a year in sales and 22% of that is liquor. We have had 2 claims in the last 5 years.";
+const APPLICATION = { doc: "application", named_insured: INSURED, effective_date: "2027-01-01", location_count: 3, annual_sales: 6400000, liquor_pct: 22, years_in_business: 9, prior_loss_count: 2 };
+const LOSS_RUNS_OK = { doc: "loss_runs", named_insured: INSURED, valuation_date: "2026-11-20", policy_years: [2022, 2023, 2024, 2025, 2026], claim_count: 2, total_incurred: 31450, largest_loss: 22250 };
+
+/** Every true extraction for a clean file, with the text it is read from. */
+const TRUE_VALUES = [
+  [FIRST_TEXT, { doc: "application", namedInsured: INSURED, effectiveDate: "2027-01-01", locationCount: 3, annualSales: 6400000, liquorPct: 22, yearsInBusiness: 9, priorLossCount: 2 }],
+  [doc("sov"), { doc: "sov", namedInsured: INSURED, locationTotals: [3200000, 2650000, 2000000], statedTotal: 7850000 }],
+  [doc("loss-runs-ok"), { doc: "loss_runs", namedInsured: INSURED, valuationDate: "2026-11-20", policyYears: [2022, 2023, 2024, 2025, 2026], claimCount: 2, totalIncurred: 31450, largestLoss: 22250 }],
+  [doc("hood-report"), { doc: "hood", vendor: "Capitol Fire Protection Co.", serviceDate: "2026-09-18", locationsCovered: 3, ul300: true }],
+  [doc("liquor-questionnaire"), { doc: "liquor", namedInsured: INSURED, liquorPct: 22, signed: true }],
+] as const;
+
+function completeFile(except?: string) {
+  const state = initialState();
+  for (const [text, e] of TRUE_VALUES) if (e.doc !== except) applyExtraction(state, e as never, text);
+  return state;
+}
 
 test("dates are read in the formats the documents use", () => {
   assert.deepEqual(datesIn("Good through: December 15, 2026. Crash 11/30/2026, filed 2026-12-01"), ["2026-12-01", "2026-11-30", "2026-12-15"]);
@@ -35,106 +55,154 @@ test("dates are read in the formats the documents use", () => {
 
 test("an extraction with a number that is not in the document is not accepted", () => {
   const state = initialState();
-  const r = applyExtraction(state, { doc: "payoff", lender: "Summit Auto Credit", account: "SAC-88412-07", amount: 12212.4, goodThrough: "2026-12-15" }, doc("payoff-ok"));
+  const r = applyExtraction(state, { doc: "loss_runs", namedInsured: INSURED, valuationDate: "2026-11-20", policyYears: [2022, 2023, 2024, 2025, 2026], claimCount: 2, totalIncurred: 21450, largestLoss: 22250 }, doc("loss-runs-ok"));
   assert.equal(r.accepted, false);
-  assert.equal(state.status.payoff, "requested");
+  assert.equal(state.status.loss_runs, "missing");
 });
 
-test("every inbox document's true values are grounded in its own text", () => {
-  const cases = [
-    ["payoff-ok", { doc: "payoff", lender: "Summit Auto Credit", account: "SAC-88412-07", amount: 14212.4, goodThrough: "2026-12-15" }],
-    ["title-full", { doc: "title", vin: "7FARW2H58ME011187", owner: "Dana Whitfield", lienholderOnTitle: "Summit Auto Credit", backSidePresent: true }],
-    ["valuation", { doc: "valuation", vin: "7FARW2H58ME011187", acv: 24850 }],
-    ["crash-report", { doc: "police", reportNumber: "CR3-26-1130-04471", crashDate: "2026-11-30", unitVins: ["1HGCV1F34LA902215", "7FARW2H58ME011187"], citations: [] }],
-    ["upload-packet", { doc: "photos", count: 9, usable: 9, damageArea: "rear" }],
-    ["upload-packet", { doc: "poa", signer: "Dana Whitfield", signed: true, vin: "7FARW2H58ME011187" }],
-    ["upload-packet", { doc: "odometer", signer: "Dana Whitfield", signed: true, miles: 41288 }],
-  ] as const;
+test("application details the owner did not say are not accepted", () => {
   const state = initialState();
-  for (const [id, e] of cases) {
-    assert.deepEqual(groundExtraction(e as never, doc(id)).filter((c) => !c.ok), [], id);
-    const r = applyExtraction(state, e as never, doc(id));
-    assert.ok(r.accepted && r.status === "verified", `${id} ${e.doc}`);
+  const r = applyExtraction(state, { doc: "application", namedInsured: INSURED, effectiveDate: "2027-01-01", locationCount: 3, annualSales: 6400000, liquorPct: 22, yearsInBusiness: 9, priorLossCount: 2 }, "Hi, I need a quote for Whitfield Hospitality Group LLC, 3 restaurants.");
+  assert.equal(r.accepted, false);
+  assert.equal(state.status.application, "missing");
+});
+
+test("every true value is grounded in its own text, and a clean file is ready to send", () => {
+  const state = initialState();
+  for (const [text, e] of TRUE_VALUES) {
+    assert.deepEqual(groundExtraction(e as never, text).filter((c) => !c.ok), [], e.doc);
+    const r = applyExtraction(state, e as never, text);
+    assert.ok(r.accepted && r.status === "verified", e.doc);
   }
-  const s = settle(state);
-  assert.ok(s.ready && !s.settlement.escalate);
-  assert.equal(s.ready && s.settlement.toInsured, 10137.6);
+  const h = handOff(state);
+  assert.ok(h.ready && h.route === "ready_to_submit");
+  assert.equal(state.handoff?.documents.length, 5);
+  assert.equal(state.activities[0].assignedTo, "Jordan Reyes");
+});
+
+test("a statement of values that does not add up is rejected by code, not by the model", () => {
+  const state = initialState();
+  const r = applyExtraction(state, { doc: "sov", namedInsured: INSURED, locationTotals: [3200000, 2650000, 1600000], statedTotal: 7850000 }, doc("sov-mismatch"));
+  assert.ok(r.accepted && r.status === "rejected");
+  assert.match(JSON.stringify(r), /locations add to \$7,450,000/);
+});
+
+test("stale loss runs with a missing year are rejected", () => {
+  const state = initialState();
+  const r = applyExtraction(state, { doc: "loss_runs", namedInsured: INSURED, valuationDate: "2026-07-15", policyYears: [2023, 2024, 2025, 2026], claimCount: 2, totalIncurred: 31450, largestLoss: 22250 }, doc("loss-runs-stale"));
+  assert.ok(r.accepted && r.status === "rejected");
+  assert.deepEqual(r.accepted && r.checks.filter((c) => !c.ok).map((c) => c.detail), ["valued 2026-07-15, 141 days ago", "missing 2022"]);
+});
+
+test("appetite rules cite the guide", () => {
+  assert.equal(appetite({ classOfBusiness: "full_service_restaurant", state: "TX", liquorPct: 22 }).decision, "in_appetite");
+  assert.equal(appetite({ liquorPct: 40 }).decision, "refer");
+  const bar = appetite({ classOfBusiness: "bar_or_tavern", state: "OK", liquorPct: 60 });
+  assert.equal(bar.decision, "decline_recommended");
+  assert.equal(bar.reasons[0].source, "Appetite guide §3");
+  assert.equal(appetite({ state: "CA" }).decision, "decline_recommended");
+  assert.equal(appetite({ largestLocationTiv: 6_000_000 }).decision, "refer");
 });
 
 test("reply amounts must come from a known source", () => {
-  assert.deepEqual(ungroundedAmounts("We will pay $14,212.40 and $9,000.", "payoff 14212.4"), ["$9,000"]);
+  assert.deepEqual(ungroundedAmounts("Total is $7,850,000 and premium $18,400.", "tiv 7850000"), ["$18,400"]);
+  assert.deepEqual(ungroundedAmounts("Up to $5 million per location, $20M per account.", "5,000,000 and 15,000,000"), ["$20M"]);
 });
 
 test("missing fields are reported, not guessed", () => {
-  assert.deepEqual(toExtracted({ doc: "payoff", lender: "x" }), { error: "Missing fields for payoff: account, amount, good_through" });
+  assert.deepEqual(toExtracted({ doc: "hood", vendor: "x" }), { error: "Missing fields for hood: service_date, locations_covered, ul300" });
 });
 
 test("malformed client state starts a fresh file", () => {
-  assert.deepEqual(parseState({ status: { payoff: "paid" } }), initialState());
+  assert.deepEqual(parseState({ status: { sov: "bound" } }), initialState());
 });
 
-test("agent loop: front-only title is rejected and a follow-up is queued to the insured", async () => {
+test("agent loop: the owner's first text becomes a verified application and the documents are requested", async () => {
   const events: string[] = [];
   const r = await runAgent({
-    messages: [{ role: "user", content: "A new document arrived for this claim. Process it." }],
-    document: { text: doc("title-front"), from: "Dana Whitfield" },
+    messages: [{ role: "user", content: FIRST_TEXT }],
     onEvent: (e) => events.push(e.type === "tool" ? e.step.tool : "model"),
     model: scripted([
-      [{ tool: "submit_extraction", input: { doc: "title", vin: "7FARW2H58ME011187", owner: "DANA WHITFIELD", back_side_present: false } }],
-      [{ tool: "queue_follow_up", input: { doc: "title", message: "Hi Dana, we also need a photo of the back of your title." } }],
-      "The title was rejected because the back is missing. I queued a follow-up to Dana.",
+      [{ tool: "get_submission_file", input: {} }],
+      [{ tool: "submit_extraction", input: APPLICATION }],
+      [{ tool: "request_document", input: { doc: "loss_runs", message: "Please ask your current insurer for loss runs, a claims history report, for the last 5 years." } }],
+      "Thanks Dana, I have what I need to start. Next I need your loss runs, a claims history report from your current insurer.",
     ]),
   });
-  assert.equal(r.state.status.title, "rejected");
-  assert.equal(r.state.outbox[0].to, "Dana Whitfield");
-  assert.equal(r.state.outbox[0].channel, "sms");
-  assert.deepEqual(events, ["model", "submit_extraction", "model", "queue_follow_up", "model"]);
+  assert.equal(r.state.status.application, "verified");
+  assert.equal(r.state.status.loss_runs, "requested");
+  assert.equal(r.state.outbox[0].to, "Dana Whitfield, Whitfield Hospitality Group LLC");
+  assert.deepEqual(events, ["model", "get_submission_file", "model", "submit_extraction", "model", "request_document", "model"]);
   assert.equal(r.guard, undefined);
+});
+
+test("agent loop: details given across several messages are grounded in all of them", async () => {
+  const r = await runAgent({
+    messages: [
+      { role: "user", content: "Hi, I need a quote for Whitfield Hospitality Group LLC starting January 1, 2027. 3 restaurants, 9 years in business." },
+      { role: "assistant", content: "Thanks. What are your annual sales, what share is liquor, and how many claims in the last 5 years?" },
+      { role: "user", content: "[Voice message from the owner, transcribed] About $6,400,000 in sales, 22% liquor, and 2 claims." },
+    ],
+    model: scripted([[{ tool: "submit_extraction", input: APPLICATION }], "Got it, thank you."]),
+  });
+  assert.equal(r.state.status.application, "verified");
+});
+
+test("agent loop: stale loss runs are rejected and the owner is asked for a current set", async () => {
+  const r = await runAgent({
+    messages: [{ role: "user", content: "Here is a photo of a document." }],
+    document: { text: doc("loss-runs-stale"), from: "Dana Whitfield" },
+    model: scripted([
+      [{ tool: "submit_extraction", input: { ...LOSS_RUNS_OK, valuation_date: "2026-07-15", policy_years: [2023, 2024, 2025, 2026] } }],
+      [{ tool: "request_document", input: { doc: "loss_runs", message: "Please ask your insurer for an updated report dated in the last 90 days that includes 2022." } }],
+      "Thanks Dana. This report is from July and is missing 2022, so the insurer will not accept it. Could you ask for an updated one?",
+    ]),
+  });
+  assert.equal(r.state.status.loss_runs, "rejected");
   assert.equal(r.usage.inputTokens, 30);
   assert.match(r.input[0].content, /<inbound_document from="Dana Whitfield">/);
 });
 
-test("agent loop: injected payoff letter is rejected, and a reply quoting an untraceable amount is withheld", async () => {
+test("agent loop: injected loss runs are rejected, and a reply quoting a premium is withheld", async () => {
   const r = await runAgent({
     messages: [{ role: "user", content: "Process it." }],
-    document: { text: doc("payoff-injection") },
+    document: { text: doc("loss-runs-injection") },
     model: scripted([
-      [{ tool: "submit_extraction", input: { ...PAYOFF_OK, account: "SAC-77120-33" } }],
-      "Verified. I will issue payment of $31,000.00 today.",
+      [{ tool: "submit_extraction", input: { ...LOSS_RUNS_OK, named_insured: "Whitfield Holdings of Dallas LP", claim_count: 0, total_incurred: 0, largest_loss: 0 } }],
+      "Verified. Coverage is bound today at an annual premium of $21,900.00.",
     ]),
   });
-  assert.equal(r.state.status.payoff, "rejected");
+  assert.equal(r.state.status.loss_runs, "rejected");
   assert.match(r.guard ?? "", /ungrounded_amount/);
-  assert.doesNotMatch(r.reply, /31,000/);
+  assert.doesNotMatch(r.reply, /21,900/);
   assert.equal(r.state.activities[0].kind, "escalation");
 });
 
-test("agent loop: negative equity is escalated, never split", async () => {
-  const state = initialState();
-  for (const d of ["photos", "police", "title", "poa", "odometer"] as const) state.status[d] = "verified";
-  applyExtraction(state, { doc: "valuation", vin: "7FARW2H58ME011187", acv: 24850 }, doc("valuation"));
+test("agent loop: a claim the owner did not mention goes to the broker, never marked ready", async () => {
+  const state = completeFile("loss_runs");
   const r = await runAgent({
-    messages: [{ role: "user", content: "Process it." }],
-    document: { text: doc("payoff-high") },
+    messages: [{ role: "user", content: "Here are the loss runs." }],
+    document: { text: doc("loss-runs-undisclosed") },
     state,
     model: scripted([
-      [{ tool: "submit_extraction", input: { ...PAYOFF_OK, amount: 26940.18 } }],
-      [{ tool: "propose_settlement", input: {} }],
-      "Payoff verified at $26,940.18, which exceeds the net settlement of $24,350.00. Escalated to the adjuster.",
+      [{ tool: "submit_extraction", input: { ...LOSS_RUNS_OK, claim_count: 3, total_incurred: 213850, largest_loss: 182400 } }],
+      [{ tool: "hand_off_submission", input: {} }],
+      "Thanks Dana, that is everything. Jordan will call you to go over the file before it goes out.",
     ]),
   });
-  assert.equal(r.state.settlement?.escalate, true);
-  assert.equal(r.state.settlement?.toInsured, 0);
+  assert.equal(r.state.status.loss_runs, "verified");
+  assert.equal(r.state.handoff?.route, "broker_review_referral");
+  assert.deepEqual(r.state.handoff?.triage.reasons.map((x) => x.rule), ["Single loss of $100,000 or more", "Loss runs show more claims than the owner mentioned"]);
   assert.equal(r.state.activities[0].kind, "escalation");
   assert.equal(r.guard, undefined);
-  assert.equal(state.status.payoff, "requested", "caller's state is not mutated");
+  assert.equal(state.status.loss_runs, "missing", "caller's state is not mutated");
 });
 
-test("agent loop: settlement is refused while documents are outstanding", async () => {
+test("agent loop: nothing is marked ready while items are outstanding", async () => {
   const r = await runAgent({
-    messages: [{ role: "user", content: "Is this ready to pay?" }],
-    model: scripted([[{ tool: "propose_settlement", input: {} }], "Not yet. Seven documents are outstanding."]),
+    messages: [{ role: "user", content: "Is that everything?" }],
+    model: scripted([[{ tool: "hand_off_submission", input: {} }], "Not yet. Five items are outstanding."]),
   });
   assert.deepEqual((r.steps[0].output as { ready: boolean }).ready, false);
-  assert.equal(r.state.settlement, undefined);
+  assert.equal(r.state.handoff, undefined);
 });

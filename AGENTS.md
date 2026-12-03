@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Hackathon context: Agents of Risk (read first)
 
-This repo is our entry for **Agents of Risk**, an insurance AI build & pitch hackathon. Full brief, sponsor setup and submission checklist: [`docs/HACKATHON.md`](docs/HACKATHON.md). Optimize every decision for the judging below.
+This repo is our entry for **Agents of Risk**, an insurance AI build & pitch hackathon. Full brief, sponsor setup and submission checklist: [`docs/HACKATHON.md`](docs/HACKATHON.md). Who the judges are and what each is likely to look for: [`docs/JUDGES.md`](docs/JUDGES.md). Optimize every decision for the judging below.
 
 ### Judging (each 25%, scored 1–5 by every judge, averaged)
 

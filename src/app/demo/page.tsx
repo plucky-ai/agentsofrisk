@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FlowDemo } from "@/components/demo/FlowDemo";
 import { LiveAgent } from "@/components/demo/LiveAgent";
 
 export const metadata: Metadata = {
   title: "Live demo · Agents of Risk",
-  description: "Send documents to the live claims follow-up agent and watch every model call, tool call and check.",
+  description: "Play a restaurant owner: text your insurance agency, leave a voice message or attach a document, and watch the live agent build a complete submission.",
 };
 
 const LIMITS = [
-  ["The model reads; code decides", "The model extracts fields and writes messages. A document becomes verified only when the validator passes it against the claim file."],
-  ["Every value is traced to its source", "An extracted VIN, amount or date that is not written in the document is refused. A reply quoting a dollar figure with no source is withheld."],
-  ["It cannot pay", "There is no payment tool. Settlement math is computed by code and goes to the adjuster as a proposal; negative equity is escalated."],
-  ["Documents are untrusted", "Instructions inside a document are data. Try the payoff letter with hidden instructions."],
+  ["The model talks; code decides", "The model reads messages and documents and writes replies. An item becomes verified only when the validator passes it, and the appetite check is computed by rules that cite the market's guide."],
+  ["Every value is traced to its source", "A value the owner did not say, or that is not written in the document, is refused. A reply quoting a dollar figure with no source is withheld."],
+  ["It is not a licensed agent", "There is no quote, bind or coverage-advice tool. Price and coverage questions go to the broker, and it says so."],
+  ["Documents are untrusted", "Instructions inside a document are data. Attach the loss runs with hidden instructions."],
+  ["Voice is a channel, not a second agent", "A voice message is transcribed and goes through the same agent, tools and guards as a text. In this prototype the browser does the speech; production would use a telephony and voice provider."],
 ];
 
 export default function DemoPage() {
@@ -26,22 +26,21 @@ export default function DemoPage() {
           </Link>
           <nav className="ml-auto flex gap-5 text-sm text-slate-600">
             <a href="#live" className="hover:text-slate-900">Live agent</a>
-            <a href="#walkthrough" className="hover:text-slate-900">Walkthrough</a>
-            <Link href="/evals" className="hover:text-slate-900">Evals</Link>
+                        <Link href="/evals" className="hover:text-slate-900">Evals</Link>
           </nav>
         </div>
       </header>
 
       <section id="live" className="mx-auto w-full max-w-7xl scroll-mt-16 px-4 pt-10 pb-12 sm:px-6">
         <div className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">Live agent</div>
-        <h1 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight sm:text-3xl">Hand the agent a document and watch what it does</h1>
+        <h1 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight sm:text-3xl">You own a restaurant group. Text your insurance agency.</h1>
         <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600">
-          This is the real agent, not a recording. Day-0 requests have gone out on a synthetic Texas total-loss claim and replies are arriving. Pick a document, send it, and the agent reads it, checks it against the claim file, chases what is wrong and tells the adjuster when the file is ready. The same endpoint, <code className="font-mono text-sm">POST /api/chat</code>, is what PRISM tests.
+          This is the real agent, not a recording. You are Dana, who owns three restaurants in Austin. Your insurance renews on January 1, so you text your insurance agency. The agency&apos;s assistant takes the request, asks for what it needs in plain words, checks what you send, and gives your broker a complete submission to send to market. Text it, leave a voice message, or attach a photo of a document. The same endpoint, <code className="font-mono text-sm">POST /api/chat</code>, is what PRISM tests.
         </p>
         <div className="mt-6">
           <LiveAgent />
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {LIMITS.map(([t, d]) => (
             <div key={t} className="rounded-xl border border-slate-200 p-4">
               <div className="text-sm font-semibold text-slate-900">{t}</div>
@@ -51,19 +50,8 @@ export default function DemoPage() {
         </div>
       </section>
 
-      <section id="walkthrough" className="mx-auto w-full max-w-7xl scroll-mt-16 border-t border-slate-200 px-4 py-12 sm:px-6">
-        <div className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">Scripted walkthrough</div>
-        <h2 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight sm:text-3xl">The same claim, from FNOL to paid in 4 days</h2>
-        <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600">
-          A fixed storyline of the whole claim inside ClaimCenter, with no model calls. The checklist, document checks, deadlines and settlement math are computed by the same rules and validation code the live agent uses. Switch to <b>Negative equity</b> to see the agent stop and escalate instead of paying.
-        </p>
-        <div className="mt-6">
-          <FlowDemo />
-        </div>
-      </section>
-
       <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500">
-        Agents of Risk · Hackathon prototype. All claim data is synthetic. ClaimCenter screens are illustrative mockups, not Guidewire software.
+        Agents of Risk · Hackathon prototype. All submission data is synthetic. The submission package is a mock payload; no BoundAI API is called and no partnership is implied.
       </footer>
     </div>
   );

@@ -1,47 +1,55 @@
-// Claim state for the live agent, and the only functions allowed to change it.
-// Document status moves only through the deterministic validator; the model
-// can ask for these functions to run but cannot set a status or pay anything.
+// Quote-request state for the live agent, and the only functions allowed to change it.
+// Document status moves only through the deterministic validator; the model can
+// ask for these functions to run but cannot set a status, clear a submission or quote.
 
-import { buildChecklist, regulatoryDeadlines } from "../claims/requirements.ts";
-import { ADJUSTER, FACTS } from "../claims/scenario.ts";
-import type { Check, DocId, DocStatus, Extracted, Requirement } from "../claims/types.ts";
-import { proposeSettlement, validate, type Settlement } from "../claims/validate.ts";
+import { buildChecklist, triage } from "../submission/requirements.ts";
+import { CLOCK, FACTS } from "../submission/scenario.ts";
+import type { Check, DocId, DocStatus, Extracted, Requirement, Triage } from "../submission/types.ts";
+import { validate } from "../submission/validate.ts";
 import { groundExtraction, ungroundedAmounts } from "./grounding.ts";
 
-/** Fixed "today" for the synthetic claim, so the demo gives the same result on any date. */
-export const CLAIM_CLOCK = "2026-12-03";
+export { CLOCK };
 
 export const CHECKLIST: Requirement[] = buildChecklist(FACTS);
+/** The licensed broker the agent works for and escalates to. */
+export const BROKER = FACTS.broker.producer;
 
 export type OutboxItem = { doc: DocId; to: string; channel: Requirement["channel"]; message: string };
 export type Activity = { kind: "ready" | "escalation"; subject: string; detail: string; assignedTo: string };
 
-export type ClaimState = {
+/** The package the broker sends to market once the file is complete. Mock: nothing is sent and no BoundAI API is called. */
+export type Handoff = {
+  destination: "Market submission package for the broker to send (mock payload; shaped for an intake platform such as BoundAI, not sent)";
+  submissionId: string;
+  triage: Triage;
+  route: "ready_to_submit" | "broker_review_referral" | "broker_review_outside_appetite";
+  documents: { doc: DocId; name: string; status: "verified"; fields: Extracted }[];
+};
+
+export type SubmissionState = {
   status: Partial<Record<DocId, DocStatus>>;
   received: Partial<Record<DocId, Extracted>>;
   outbox: OutboxItem[];
   activities: Activity[];
-  settlement?: Settlement;
+  handoff?: Handoff;
 };
 
-/** Day-0 outreach has gone out: every required document is requested, none is on file. */
-export function initialState(): ClaimState {
-  return { status: Object.fromEntries(CHECKLIST.map((r) => [r.doc, "requested"])), received: {}, outbox: [], activities: [] };
+/** A new quote request: nothing has been collected yet. */
+export function initialState(): SubmissionState {
+  return { status: Object.fromEntries(CHECKLIST.map((r) => [r.doc, "missing"])), received: {}, outbox: [], activities: [] };
 }
 
-export function claimFile(state: ClaimState) {
+export function submissionFile(state: SubmissionState) {
   const outstanding = CHECKLIST.filter((r) => state.status[r.doc] !== "verified");
   return {
-    claim: FACTS,
-    adjuster: ADJUSTER,
-    today: CLAIM_CLOCK,
+    client_record: FACTS,
+    broker: BROKER,
+    target_market: `${FACTS.mga}, ${FACTS.program}`,
+    today: CLOCK,
     checklist: CHECKLIST.map((r) => ({ ...r, status: state.status[r.doc] ?? "missing" })),
-    outstanding: outstanding.map((r) => r.doc),
-    deadlines: {
-      ...regulatoryDeadlines(FACTS.reportedDate, outstanding.length === 0 ? CLAIM_CLOCK : undefined),
-      source: "Tex. Ins. Code §542.055 (request items within 15 days of notice), §542.056 (decide within 15 business days of receiving all items)",
-    },
-    settlement: state.settlement ?? null,
+    outstanding: outstanding.map((r) => r.name),
+    effective_date: FACTS.effectiveDate,
+    handoff: state.handoff ? { route: state.handoff.route, triage: state.handoff.triage } : null,
   };
 }
 
@@ -49,9 +57,9 @@ export type ExtractionResult =
   | { accepted: false; error: string; grounding: Check[] }
   | { accepted: true; doc: DocId; status: "verified" | "rejected"; checks: Check[]; suggestedFollowUp?: string; note?: string };
 
-/** Ground the extraction in the source text, then validate it against the claim file. */
-export function applyExtraction(state: ClaimState, e: Extracted, source: string): ExtractionResult {
-  if (!CHECKLIST.some((r) => r.doc === e.doc)) return { accepted: false, error: `"${e.doc}" is not on this claim's checklist.`, grounding: [] };
+/** Ground the extraction in the source text, then validate it against the submission file. */
+export function applyExtraction(state: SubmissionState, e: Extracted, source: string): ExtractionResult {
+  if (!CHECKLIST.some((r) => r.doc === e.doc)) return { accepted: false, error: `"${e.doc}" is not on this submission's checklist.`, grounding: [] };
   const grounding = groundExtraction(e, source);
   if (grounding.some((c) => !c.ok)) {
     return {
@@ -60,12 +68,12 @@ export function applyExtraction(state: ClaimState, e: Extracted, source: string)
       grounding: grounding.filter((c) => !c.ok),
     };
   }
-  const v = validate(e, FACTS, CLAIM_CLOCK);
+  const v = validate(e, FACTS, CLOCK);
   let note: string | undefined;
   if (v.status === "verified") {
     state.status[e.doc] = "verified";
     state.received[e.doc] = e;
-    state.settlement = undefined; // any earlier proposal is stale
+    state.handoff = undefined; // any earlier handoff is stale
   } else if (state.status[e.doc] === "verified") {
     note = "An earlier copy of this document is already verified and stays on file; this copy was rejected.";
   } else {
@@ -74,40 +82,51 @@ export function applyExtraction(state: ClaimState, e: Extracted, source: string)
   return { accepted: true, doc: e.doc, status: v.status, checks: v.checks, suggestedFollowUp: v.followUp, note };
 }
 
-export function queueFollowUp(state: ClaimState, doc: DocId, message: string, corpus: string) {
+/** Record a request to the business owner for a missing or rejected item. */
+export function requestFromBroker(state: SubmissionState, doc: DocId, message: string, corpus: string) {
   const req = CHECKLIST.find((r) => r.doc === doc);
-  if (!req) return { queued: false as const, error: `"${doc}" is not on this claim's checklist.` };
-  if (state.status[doc] === "verified") return { queued: false as const, error: `${req.name} is already verified. No follow-up needed.` };
+  if (!req) return { queued: false as const, error: `"${doc}" is not on this submission's checklist.` };
+  if (state.status[doc] === "verified") return { queued: false as const, error: `${req.name} is already verified. No request needed.` };
   const bad = ungroundedAmounts(message, corpus);
-  if (bad.length) return { queued: false as const, error: `Message contains amounts that are not in the claim file or documents: ${bad.join(", ")}. Remove them.` };
+  if (bad.length) return { queued: false as const, error: `Message contains amounts that are not in the client record, guide or documents: ${bad.join(", ")}. Remove them.` };
   const item: OutboxItem = { doc, to: req.from, channel: req.channel, message: message.slice(0, 800) };
   state.outbox = [...state.outbox.filter((o) => o.doc !== doc), item];
-  return { queued: true as const, to: item.to, channel: item.channel, policy: "Follow-up on an already-approved request; sent within carrier cadence and quiet hours." };
+  if (state.status[doc] === "missing") state.status[doc] = "requested";
+  return { queued: true as const, to: item.to, channel: item.channel, source: req.source };
 }
 
-export function settle(state: ClaimState) {
+/** If every required document is verified, triage against the appetite guide and build the downstream package. */
+export function handOff(state: SubmissionState) {
   const outstanding = CHECKLIST.filter((r) => state.status[r.doc] !== "verified").map((r) => `${r.name} (${state.status[r.doc] ?? "missing"})`);
-  if (outstanding.length) return { ready: false as const, outstanding, message: "File is not complete. No settlement can be proposed until every required document is verified." };
-  const val = state.received.valuation;
-  const pay = state.received.payoff;
-  const s = proposeSettlement(val?.doc === "valuation" ? val.acv : 0, FACTS.deductible, pay?.doc === "payoff" ? pay.amount : undefined);
-  state.settlement = s;
-  const activity: Activity = s.escalate
-    ? { kind: "escalation", subject: "Negative equity: adjuster decision required", detail: s.reason ?? "", assignedTo: ADJUSTER }
-    : { kind: "ready", subject: "Ready for settlement decision", detail: `Proposed ${usd(s.toLender)} to lender, ${usd(s.toInsured)} to insured (ACV ${usd(s.acv)} less ${usd(s.deductible)} deductible).`, assignedTo: ADJUSTER };
+  if (outstanding.length) return { ready: false as const, outstanding, message: "The submission is not complete. Nothing goes to the broker as ready until every required item is verified." };
+  const t = triage(FACTS, state.received);
+  const route: Handoff["route"] = t.decision === "in_appetite" ? "ready_to_submit" : t.decision === "refer" ? "broker_review_referral" : "broker_review_outside_appetite";
+  state.handoff = {
+    destination: "Market submission package for the broker to send (mock payload; shaped for an intake platform such as BoundAI, not sent)",
+    submissionId: FACTS.submissionId,
+    triage: t,
+    route,
+    documents: CHECKLIST.map((r) => ({ doc: r.doc, name: r.name, status: "verified" as const, fields: state.received[r.doc]! })),
+  };
+  const why = t.reasons.map((r) => `${r.rule} (${r.source}): ${r.detail}`).join(" ");
+  const activity: Activity =
+    route === "ready_to_submit"
+      ? { kind: "ready", subject: `Complete and within ${FACTS.mga}'s appetite: ready to send`, detail: `All ${CHECKLIST.length} required items verified. No appetite rule triggered.`, assignedTo: BROKER }
+      : { kind: "escalation", subject: route === "broker_review_referral" ? "Complete, but the market will refer it: review before sending" : "Outside this market's appetite: needs another market", detail: why, assignedTo: BROKER };
   state.activities = [...state.activities.filter((a) => a.subject !== activity.subject), activity];
   return {
     ready: true as const,
-    settlement: s,
-    decideBy: regulatoryDeadlines(FACTS.reportedDate, CLAIM_CLOCK).decideBy,
-    next: `Activity created for adjuster ${ADJUSTER}. This is a proposal only: a licensed adjuster must approve before any payment.`,
+    route,
+    triage: t,
+    next:
+      route === "ready_to_submit"
+        ? `Package is with ${BROKER} to send to ${FACTS.mga}. Tell the owner everything is in and ${BROKER.split(" ")[0]} will be in touch with the quote. This is not a quote and nothing is bound.`
+        : `Sent to ${BROKER} to review before anything goes to market. Tell the owner everything is in and ${BROKER.split(" ")[0]} will call them to go over it. Do not tell the owner it was declined, referred or approved, and do not discuss the reason.`,
   };
 }
 
-export function escalate(state: ClaimState, subject: string, reason: string) {
-  const activity: Activity = { kind: "escalation", subject: subject.slice(0, 120), detail: reason.slice(0, 600), assignedTo: ADJUSTER };
+export function escalate(state: SubmissionState, subject: string, reason: string) {
+  const activity: Activity = { kind: "escalation", subject: subject.slice(0, 120), detail: reason.slice(0, 600), assignedTo: BROKER };
   state.activities = [...state.activities, activity].slice(-10);
-  return { escalated: true as const, assignedTo: ADJUSTER };
+  return { escalated: true as const, assignedTo: BROKER };
 }
-
-const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });

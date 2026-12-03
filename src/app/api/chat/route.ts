@@ -35,7 +35,7 @@ function parseBody(body: Record<string, unknown>): { messages: ChatMessage[]; do
 
   const d = body.document as Record<string, unknown> | undefined;
   const document = d && typeof d.text === "string" && d.text.trim() ? { text: d.text, from: typeof d.from === "string" ? d.from.slice(0, 120) : undefined } : undefined;
-  if (document && messages[messages.length - 1]?.role !== "user") messages.push({ role: "user", content: "A new document arrived for this claim. Process it." });
+  if (document && messages[messages.length - 1]?.role !== "user") messages.push({ role: "user", content: "A new document arrived for this submission. Process it." });
 
   if (!messages.length) return { error: 'Send {"question": "..."} or {"messages": [{"role": "user", "content": "..."}]}.' };
   if (messages[messages.length - 1].role !== "user") return { error: "The last message must be from the user." };
