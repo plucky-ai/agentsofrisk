@@ -178,9 +178,8 @@ body {
     min-height: 340px;
   }
   .pb-card--step .pb-art-stage {
-    inset: 50% 0 auto;
-    aspect-ratio: 4 / 3;
-    transform: translateY(-50%);
+    inset: auto 0 0;
+    aspect-ratio: 1 / 1;
   }
 }
 .pb-points {
@@ -256,32 +255,33 @@ body {
   padding-right: 0;
 }
 
-/* === Pictures: product fragments on grainy gradients === */
+/* === Pictures: product fragments standing on photographs === */
 .pb-art {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   container-type: inline-size;
-  background-color: #d9d9de;
-  background-position: center;
+  background-color: #1c2b3a;
+  background-position: top center;
   background-size: cover;
 }
 .pb-art--request {
-  background-image: url("/home/grain-request.webp");
+  background-image: url("/home/pc-request.webp");
 }
 .pb-art--verify {
-  background-image: url("/home/grain-verify.webp");
+  background-image: url("/home/pc-verify.webp");
 }
 .pb-art--handoff {
-  background-image: url("/home/grain-handoff.webp");
+  background-image: url("/home/pc-handoff.webp");
 }
 .pb-art--trust {
-  background-image: url("/home/grain-trust.webp");
+  background-image: url("/home/pc-trust.webp");
 }
 .pb-art--demo {
-  background-image: url("/home/grain-demo.webp");
+  background-position: center;
+  background-image: url("/home/pc-demo.webp");
 }
-/* The grain: fine noise, blended into the color underneath. */
+/* The grain: fine noise, blended into the photograph underneath. */
 .pb-art::before {
   content: "";
   position: absolute;
@@ -289,7 +289,7 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.6 0 0 0 -0.3 0 1.6 0 0 -0.3 0 0 1.6 0 -0.3 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 240px 240px;
   mix-blend-mode: overlay;
-  opacity: 0.55;
+  opacity: 0.35;
   pointer-events: none;
 }
 /* One em is a fortieth of the card's width, so the picture scales whole. */
@@ -302,19 +302,19 @@ body {
   color: var(--ink);
   user-select: none;
 }
-/* A panel of rows, drawn large and wide enough to run off the right. Each
-   row is a name over a detail, then a figure. */
+/* A panel of rows, drawn large and wide enough to run off the right. It
+   stands at the foot of the picture, so the photograph shows above it.
+   Each row is a name over a detail, then a figure. */
 .art-panel {
   position: absolute;
-  left: 3.2em;
-  top: 50%;
+  left: 2.4em;
+  bottom: 2.4em;
   width: 36em;
   border-radius: 1.3em;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 2em 4em -1.6em rgba(30, 15, 60, 0.45);
-  padding: 0.5em 1.7em;
-  font-size: 1.3em;
-  transform: translateY(-50%);
+  padding: 0.3em 1.7em;
+  font-size: 1.2em;
 }
 .art-head {
   padding: 1.1em 0 0.9em;
@@ -411,15 +411,15 @@ body {
   background: #000;
   color: #fff;
 }
-/* A glow along the bottom edge that fades up into the black, with a row of
-   documents across it. */
+/* A night interchange along the bottom edge that fades up into the black,
+   with a row of documents across it. */
 .pb-dark .close-art {
   position: absolute;
   inset: auto 0 0;
   height: 62%;
   aspect-ratio: auto;
   background-color: transparent;
-  background-image: url("/home/grain-close.webp");
+  background-image: url("/home/pc-close.webp");
   background-position: bottom;
   mask-image: linear-gradient(to bottom, transparent, #000 55%);
 }
@@ -441,8 +441,9 @@ body {
   padding: 0 18px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.78);
+  background: rgba(8, 14, 22, 0.62);
+  backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.82);
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;

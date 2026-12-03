@@ -1,8 +1,10 @@
 /**
- * The page's pictures, each on a grainy gradient.
+ * The page's pictures, each standing on a photograph from a total-loss auto
+ * claim: the paperwork and keys, the damaged car, the tow, the guardrail.
+ * The photographs are generated, not of real people, vehicles or places.
  *
- * Every one is a fragment of the product, drawn large and running off the
- * right of its frame: the day-0 checklist, the document checks, the proposed
+ * Every one is a fragment of the product, drawn large at the foot of its
+ * frame and running off the right: the day-0 checklist, the document checks, the proposed
  * settlement and the list of what the agent may do. They are drawn in HTML
  * so the text stays sharp, sized in em, and the stage sets its font size
  * from the card's width, so the whole picture scales as one piece.
@@ -97,7 +99,7 @@ const CLOSE_ROW = ["Odometer statement", "Damage photos", "Power of attorney", "
 const CLOSE_LIT = "Certificate of title";
 
 /**
- * The picture at the foot of the black closing panel: a glow, and a row of
+ * The picture at the foot of the black closing panel: a night interchange, and a row of
  * documents running off both sides with one of them lit. It is decoration.
  */
 export function CloseArt() {
