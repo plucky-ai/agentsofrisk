@@ -1,6 +1,7 @@
 import { after, connection } from "next/server";
 import { AGENT_ID, GATEWAY_KEY_ENV, SEED_MODEL, gatewayConfigured, modelId, parseState, runAgent, type AgentEvent, type ChatMessage, type InboundDocument } from "@/lib/agent/agent";
 import { prismConfigured, sendTrace, traceSteps } from "@/lib/agent/prism";
+import { tavilyConfigured } from "@/lib/agent/tavily";
 
 export const maxDuration = 60;
 
@@ -10,7 +11,7 @@ const MAX_CHARS = 6000;
 /** Health check, used by the demo page to show whether the live agent is wired up. */
 export async function GET() {
   await connection();
-  return Response.json({ ok: true, agent_id: AGENT_ID, model: modelId(), gateway_configured: gatewayConfigured(), prism_configured: prismConfigured() });
+  return Response.json({ ok: true, agent_id: AGENT_ID, model: modelId(), gateway_configured: gatewayConfigured(), prism_configured: prismConfigured(), tavily_configured: tavilyConfigured() });
 }
 
 function textOf(content: unknown): string {
