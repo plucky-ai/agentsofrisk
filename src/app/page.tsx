@@ -18,9 +18,12 @@ export default function Home() {
         <section className="pb-container pt-20 text-center sm:pt-36">
           <h1 className="pb-h1 rise mx-auto max-w-[20ch]">{HOME.headline}</h1>
           <p className="pb-lede rise rise-2 mx-auto mt-7 max-w-[36em]">{HOME.lede}</p>
-          <div className="rise rise-3 mt-10 sm:mt-12">
+          <div className="rise rise-3 mt-10 flex flex-wrap items-center justify-center gap-3 sm:mt-12">
             <a className="pb-button" href="#demo">
               Try the live agent
+            </a>
+            <a className="pb-button pb-button--secondary" href="#technology">
+              What we used
             </a>
           </div>
         </section>
