@@ -8,7 +8,7 @@ import { FACTS } from "@/lib/submission/scenario";
 import type { Check } from "@/lib/submission/types";
 import { StatusPill } from "./ui";
 
-type Health = { gateway_configured: boolean; prism_configured: boolean; model: string; agent_id: string };
+type Health = { gateway_configured: boolean; prism_configured: boolean; tavily_configured?: boolean; model: string; agent_id: string };
 type TurnEvent = { type: "model"; step: ModelStep } | { type: "tool"; step: ToolStep };
 type Turn = {
   id: number;
@@ -167,6 +167,7 @@ export function LiveAgent() {
           <>
             <Badge ok={live}>{live ? `Live · ${health.model}` : "Model not connected"}</Badge>
             <Badge ok={health.prism_configured}>{health.prism_configured ? `PRISM tracing on · ${health.agent_id}` : "PRISM tracing off"}</Badge>
+            <Badge ok={!!health.tavily_configured}>{health.tavily_configured ? "Tavily web check on" : "Tavily web check off"}</Badge>
           </>
         )}
         <button onClick={reset} disabled={busy} className="ml-auto rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40">
@@ -328,6 +329,18 @@ export function LiveAgent() {
                   </div>
                 ))}
               </div>
+              {file.webCheck && (
+                <div>
+                  <Label>Public web check (Tavily) · {file.webCheck.result === "found" ? "business found" : "inconclusive"}</Label>
+                  {file.webCheck.sources.length === 0 && <Empty>No sources returned</Empty>}
+                  {file.webCheck.sources.map((w) => (
+                    <a key={w.url} href={w.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block truncate text-[11px] text-slate-600 underline decoration-slate-300 hover:text-slate-900" title={w.url}>
+                      <span className={w.match === "name_and_city" ? "text-emerald-700" : "text-slate-400"}>{w.match === "name_and_city" ? "names it" : w.match === "name_only" ? "name only" : "no match"}</span> · {w.title || w.url}
+                    </a>
+                  ))}
+                  <div className="mt-1 text-[10px] leading-relaxed text-slate-400">Sources for {BROKER} to read. Web text is untrusted: it never changes a document&apos;s status or the appetite check.</div>
+                </div>
+              )}
               {file.handoff && (
                 <div>
                   <Label>Submission package · {ROUTE[file.handoff.route]}</Label>
@@ -405,9 +418,9 @@ function ModelRow({ s }: { s: ModelStep }) {
 }
 
 function ToolRow({ s }: { s: ToolStep }) {
-  const out = (s.output ?? {}) as { accepted?: boolean; status?: string; error?: string; checks?: Check[]; grounding?: Check[]; ready?: boolean; queued?: boolean; outstanding?: string[]; route?: string; decision?: string };
+  const out = (s.output ?? {}) as { accepted?: boolean; status?: string; error?: string; checks?: Check[]; grounding?: Check[]; ready?: boolean; queued?: boolean; outstanding?: string[]; route?: string; decision?: string; checked?: boolean; result?: string; sources?: unknown[] };
   const checks = out.checks ?? out.grounding ?? [];
-  const bad = s.status === "error" || out.accepted === false || out.status === "rejected" || out.queued === false || (out.route !== undefined && out.route !== "ready_to_submit") || (out.decision !== undefined && out.decision !== "in_appetite");
+  const bad = s.status === "error" || out.accepted === false || out.status === "rejected" || out.queued === false || out.checked === false || (out.route !== undefined && out.route !== "ready_to_submit") || (out.decision !== undefined && out.decision !== "in_appetite");
   const summary =
     s.tool === "submit_extraction"
       ? out.accepted === false
@@ -425,7 +438,11 @@ function ToolRow({ s }: { s: ToolStep }) {
             ? "passed to the broker"
             : s.tool === "check_appetite"
               ? (out.decision ?? "checked").replace(/_/g, " ")
-              : "read";
+              : s.tool === "verify_business_online"
+                ? out.checked
+                  ? `${out.result}, ${out.sources?.length ?? 0} sources on file`
+                  : "search unavailable"
+                : "read";
   return (
     <details className="font-mono text-[11px]">
       <summary className={`cursor-pointer ${bad ? "text-rose-300" : "text-emerald-300"}`}>

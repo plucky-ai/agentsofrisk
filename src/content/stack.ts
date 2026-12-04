@@ -65,8 +65,8 @@ export const SYSTEMS: {
       kind: "Optional",
       intake:
         "Checks the insured against the public web: that the business exists and that its website matches the operations on the application. A mismatch goes to the broker with the source.",
-      status: "Planned",
-      detail: "Web text would be treated as untrusted, like any document.",
+      status: "Built, not yet run",
+      detail: "One fixed search per quote request, traced as a tool call. Web text is treated as untrusted, like any document.",
     },
     {
       name: "Clerk",

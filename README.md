@@ -32,6 +32,7 @@ Copy `.env.example` to `.env.local`, and set the same variables in the Vercel pr
 | `VERCEL_AI_GATEWAY_KEY` | Required. AI Gateway key. Without it the live agent on `/` turns sending off and `POST /api/chat` returns 503. |
 | `AI_GATEWAY_MODEL` | Optional. Defaults to `anthropic/claude-sonnet-5.5`. |
 | `PRISM_API_KEY`, `PRISM_PROJECT_ID` | PRISM tracing. One trace per agent turn, with `session_id`, a stable `agent_id`, and every model call and tool call of the turn in `metadata`. Off until both are set. |
+| `TAVILY_API_KEY` | Optional. Tavily web search. Once the application is verified the agent runs one fixed search for the insured (name, trading name, city) and puts the sources on the file for the broker. The model cannot choose the query, web text is untrusted and is never a source for figures, and the search is traced to PRISM as the `verify_business_online` tool call. Without the key the agent has no web tool. |
 
 ### Call it
 
