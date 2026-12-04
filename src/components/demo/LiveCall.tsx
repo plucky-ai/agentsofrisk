@@ -2,11 +2,14 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import call from "@/content/sample-call.json";
+import { RealtimeUnavailable, startRealtime, type RealtimeCall } from "./realtime";
 import { Orb } from "./ui";
 
 /** Where a spoken exchange is: nothing happening, hearing the owner, the agent working, the agent talking, or a call waiting for the owner. */
 type Phase = "idle" | "listening" | "thinking" | "speaking" | "paused";
 const PHASE: Record<Phase, string> = { idle: "Tap the microphone to call the agency", listening: "Listening. Speak, then pause.", thinking: "Checking the file…", speaking: "Speaking. Tap to interrupt.", paused: "Tap to speak" };
+/** On a realtime call the line stays open: nobody waits for a turn, and speaking over the agent stops it. */
+const REALTIME_PHASE: Record<Phase, string> = { ...PHASE, listening: "Listening. Just speak.", speaking: "Speaking. Talk or tap to interrupt." };
 const ICON = { idle: "mic", listening: "mic", thinking: "wait", speaking: "stop", paused: "mic" } as const;
 
 /** How the agent is told a message was spoken. The same marker the seeded voice scenarios use. */
@@ -81,9 +84,13 @@ async function errorOf(res: Response): Promise<string> {
 }
 
 /**
- * The live side of the demo's call. Just the orb: its microphone button starts the call. The microphone is transcribed
- * by ElevenLabs, the transcript goes to the same agent as a text would, and
- * ElevenLabs reads the agent's reply aloud. Then it listens again.
+ * The live side of the demo's call. Just the orb: its microphone button starts the call.
+ *
+ * A call is realtime when ElevenLabs Realtime is available: one open session
+ * hears the owner and speaks, and hands what was said to the same agent as a
+ * text would go to. Otherwise the call takes turns: the microphone is recorded
+ * and transcribed by ElevenLabs, the transcript goes to the agent, and
+ * ElevenLabs reads the reply aloud. Then it listens again.
  */
 export function LiveCall({
   ref,
@@ -110,6 +117,16 @@ export function LiveCall({
   const [phase, setPhase] = useState<Phase>("idle");
   const [inCall, setInCall] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  /** True while the call is one open realtime session. */
+  const [realtime, setRealtime] = useState(false);
+  /** True while a call is being set up. */
+  const [connecting, setConnecting] = useState(false);
+  const session = useRef<RealtimeCall | null>(null);
+  /** Whether the agent is answering, for callbacks that outlive a render. */
+  const busyNow = useRef(busy);
+  useEffect(() => {
+    busyNow.current = busy;
+  });
   /** True while a call is on. A ref, because the listen-reply-listen loop runs in callbacks that outlive a render. */
   const onCall = useRef(false);
   /** Bumped whenever the current exchange is abandoned, so late answers are dropped. */
@@ -125,12 +142,75 @@ export function LiveCall({
       onCall.current = false;
       seq.current++;
       finish.current?.(false);
+      session.current?.stop();
       mic.current?.getTracks().forEach((t) => t.stop());
       meter.current?.close().catch(() => {});
       player.current?.pause();
     },
     [],
   );
+
+  /** The microphone, asked for once per call. Null when the browser will not give it. */
+  async function openMic(): Promise<MediaStream | null> {
+    try {
+      return (mic.current ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }));
+    } catch {
+      return null;
+    }
+  }
+
+  /** Hand what the owner said on a realtime call to the agent, once it is free. */
+  async function relay(said: string): Promise<{ reply: string } | { error: string }> {
+    for (let waited = 0; busyNow.current && waited < 60_000; waited += 100) await new Promise((r) => setTimeout(r, 100));
+    // One more tick, so the thread has also seen that the last answer finished.
+    await new Promise((r) => setTimeout(r, 0));
+    const reply = await ask(said, voiceContent(said));
+    return reply ? { reply } : { error: "The agency's assistant could not answer, so nothing was changed." };
+  }
+
+  /** Start the call as one realtime session, or take turns if that is not available. */
+  async function connect() {
+    const turn = ++seq.current;
+    setConnecting(true);
+    setPhase("thinking");
+    const stream = await openMic();
+    const current = () => seq.current === turn && onCall.current;
+    if (!stream) {
+      setConnecting(false);
+      setNote("This browser could not use the microphone. Play a sample message instead.");
+      return endCall();
+    }
+    try {
+      const ctx = (meter.current ??= new AudioContext());
+      await ctx.resume();
+      const started = await startRealtime({
+        sessionId: sessionId(),
+        stream,
+        ctx,
+        ask: relay,
+        onPhase: (p) => current() && setPhase(p),
+        onNote: (n) => current() && setNote(n),
+        onEnd: (reason) => {
+          if (!current()) return;
+          session.current = null;
+          endCall();
+          setNote(reason);
+        },
+      });
+      if (!current()) return started.stop();
+      session.current = started;
+      setRealtime(true);
+      setConnecting(false);
+    } catch (err) {
+      if (!current()) return;
+      setConnecting(false);
+      if (!(err instanceof RealtimeUnavailable)) console.error("realtime call failed to start:", err);
+      // Say why only when ElevenLabs gave a reason; switched off on the server is not a fault.
+      const why = err instanceof Error ? err.message : "";
+      if (why) setNote(`Realtime voice is not available, so this call takes turns. ${why}`);
+      listen();
+    }
+  }
 
   /** After the agent has spoken (or could not): listen again on a call, otherwise rest. */
   function next() {
@@ -203,9 +283,7 @@ export function LiveCall({
   async function listen() {
     const turn = ++seq.current;
     setPhase("listening");
-    try {
-      mic.current ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    } catch {
+    if (!(await openMic())) {
       setNote("This browser could not use the microphone. Play a sample message instead.");
       return endCall();
     }
@@ -217,7 +295,7 @@ export function LiveCall({
       }
       return;
     }
-    const stream = mic.current;
+    const stream = mic.current!;
     let rec: MediaRecorder;
     let ctx: AudioContext;
     try {
@@ -244,13 +322,20 @@ export function LiveCall({
     setInCall(true);
     // Made during the tap, so the browser lets it play the reply later.
     player.current ??= new Audio();
-    listen();
+    try {
+      meter.current ??= new AudioContext();
+    } catch {}
+    connect();
   }
 
   function endCall() {
     onCall.current = false;
     seq.current++;
     setInCall(false);
+    setConnecting(false);
+    setRealtime(false);
+    session.current?.stop();
+    session.current = null;
     finish.current?.(false);
     mic.current?.getTracks().forEach((t) => t.stop());
     mic.current = null;
@@ -261,6 +346,7 @@ export function LiveCall({
   /** The orb is the one control on a call: start, send now, interrupt, or speak again. */
   function tapOrb() {
     if (phase === "idle") startCall();
+    else if (session.current) session.current.interrupt();
     else if (phase === "listening") finish.current?.(true);
     else if (phase === "speaking") {
       // Pausing ends the reply; with nothing playing yet, move on directly.
@@ -275,6 +361,7 @@ export function LiveCall({
   useImperativeHandle(ref, () => ({ start: startCall }));
 
   const can = !off;
+  const label = connecting ? "Connecting…" : (realtime ? REALTIME_PHASE : PHASE)[phase];
 
   return (
     <div className="flex flex-col items-center text-center">
@@ -286,11 +373,11 @@ export function LiveCall({
                 { icon: "play", label: "Play the recorded call", onClick: onRecording, disabled: busy },
                 { icon: "mic", label: "Try it live: call the agent", onClick: startCall, disabled: off || busy },
               ]
-            : [{ icon: ICON[phase], label: PHASE[phase], onClick: tapOrb, disabled: phase === "thinking" }]
+            : [{ icon: ICON[phase], label, onClick: tapOrb, disabled: phase === "thinking" }]
         }
       />
       <div className="mt-4 text-sm font-medium text-slate-900" aria-live="polite">
-        {PHASE[phase]}
+        {label}
       </div>
       {inCall && (
         <button onClick={endCall} className="mt-3 inline-flex h-9 shrink-0 items-center rounded-full bg-rose-600 px-4 text-xs font-medium text-white">

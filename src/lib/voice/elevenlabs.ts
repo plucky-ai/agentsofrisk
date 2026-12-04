@@ -1,8 +1,11 @@
 // ElevenLabs over plain HTTP: speech to text for what the owner says on a live
 // call, and text to speech for the agent's reply. The agent in between is the
-// same one the text thread uses (POST /api/chat). Off until ELEVENLABS_KEY is set.
+// same one the text thread uses (POST /api/chat). A realtime call swaps both
+// steps for one ElevenLabs Realtime session the browser holds open; this file
+// only mints its short-lived secret. Off until ELEVENLABS_KEY is set.
 
 import { postTrace, type TraceOutcome } from "../agent/prism.ts";
+import { REALTIME_MAX_SECONDS, realtimeSession } from "./relay.ts";
 
 const HOST = "https://api.elevenlabs.io";
 export const VOICE_KEY_ENV = "ELEVENLABS_KEY";
@@ -18,6 +21,14 @@ export const MAX_SPOKEN_CHARS = 2500;
 export const voiceConfigured = () => !!process.env[VOICE_KEY_ENV];
 export const sttModel = () => process.env.ELEVENLABS_STT_MODEL || "scribe_v2";
 export const ttsModel = () => process.env.ELEVENLABS_TTS_MODEL || "eleven_flash_v2_5";
+
+/** Where the browser connects for a realtime call. The protocol is the OpenAI Realtime one. */
+export const REALTIME_URL = "wss://api.elevenlabs.io/v1/convai/realtime";
+export const realtimeModel = () => process.env.ELEVENLABS_REALTIME_MODEL || "eleven_realtime_v1_mini";
+/** The realtime voice, by library name. Eric, like the other two paths, unless overridden. */
+export const realtimeVoice = () => process.env.ELEVENLABS_REALTIME_VOICE || AGENT_VOICE.name.toLowerCase();
+/** ELEVENLABS_REALTIME=off keeps every call on the turn-by-turn path. */
+export const realtimeEnabled = () => voiceConfigured() && !/^(off|false|0)$/i.test(process.env.ELEVENLABS_REALTIME ?? "");
 
 /** A failure the caller can show: which step failed and what ElevenLabs said, never the key. */
 async function failure(step: string, res: Response): Promise<Error> {
@@ -74,8 +85,40 @@ export async function speak(text: string): Promise<{ audio: ReadableStream<Uint8
   return { audio: res.body, model, ms: Date.now() - started };
 }
 
+/**
+ * A short-lived secret for one realtime call, with the session (instructions,
+ * tool, voice) fixed on it. The browser connects with this, never with the key.
+ * If ElevenLabs does not accept the voice, the call uses the model's default voice.
+ */
+export async function mintRealtime(): Promise<{ secret: string; expiresAt: number | null; model: string; voice: string | null; ms: number }> {
+  const started = Date.now();
+  const model = realtimeModel();
+  const mint = (voice: string | null) =>
+    fetch(`${HOST}/v1/convai/realtime/client_secrets`, {
+      method: "POST",
+      headers: { "xi-api-key": process.env[VOICE_KEY_ENV]!, "Content-Type": "application/json" },
+      body: JSON.stringify({ session: realtimeSession(model, voice), expires_after: { anchor: "created_at", seconds: REALTIME_MAX_SECONDS } }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  let voice: string | null = realtimeVoice();
+  let res = await mint(voice);
+  if (res.status === 400 || res.status === 422) {
+    // Most likely the voice name. Try once with the model's default voice.
+    voice = null;
+    res = await mint(voice);
+  }
+  if (!res.ok) throw await failure("Starting a realtime call", res);
+  const data = (await res.json()) as { value?: unknown; expires_at?: unknown };
+  if (typeof data.value !== "string" || !data.value) throw new Error("Starting a realtime call failed. ElevenLabs returned no client secret.");
+  return { secret: data.value, expiresAt: typeof data.expires_at === "number" ? data.expires_at : null, model, voice, ms: Date.now() - started };
+}
+
 /** One speech step sent to PRISM in the conversation's session. Never throws. */
-export function traceVoice(sessionId: string, step: "speech_to_text" | "text_to_speech", t: { model: string; input: string; output: string; ms: number; error?: string }): Promise<TraceOutcome> {
+export function traceVoice(
+  sessionId: string,
+  step: "speech_to_text" | "text_to_speech" | "realtime_start" | "realtime_turn",
+  t: { model: string; input: string; output: string; ms: number; error?: string; extra?: Record<string, unknown> },
+): Promise<TraceOutcome> {
   return postTrace({
     model: `elevenlabs/${t.model}`,
     input_messages: [{ role: "user", content: t.input }],
@@ -86,6 +129,6 @@ export function traceVoice(sessionId: string, step: "speech_to_text" | "text_to_
     session_id: sessionId,
     agent_id: VOICE_AGENT_ID,
     agent_name: VOICE_AGENT_NAME,
-    metadata: { source: "demo-voice", step, voice: step === "text_to_speech" ? AGENT_VOICE.name : undefined, error: t.error ?? null },
+    metadata: { source: "demo-voice", step, voice: step === "text_to_speech" ? AGENT_VOICE.name : undefined, error: t.error ?? null, ...t.extra },
   });
 }
