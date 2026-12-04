@@ -4,11 +4,12 @@ import Link from "next/link";
 import { LiveAgent } from "@/components/demo/LiveAgent";
 import { SampleCall } from "@/components/SampleCall";
 import { SiteFooter, SiteHeader } from "@/components/site";
+import { StackSection } from "@/components/StackSection";
 import { CASE, DEMO, HOME, LISTEN, type Criterion } from "@/content/home";
 
 const SECTION = "pb-container scroll-mt-24 pt-24 sm:pt-36";
 
-/** The home page: the live agent, then one short answer to each judging criterion. */
+/** The home page: the live agent, one short answer to each judging criterion, and what we used. */
 export default function Home() {
   return (
     <>
@@ -69,6 +70,9 @@ export default function Home() {
             ))}
           </div>
         </section>
+
+        {/* 3. What we used from the event technologies */}
+        <StackSection />
       </main>
       <SiteFooter />
     </>

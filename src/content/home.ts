@@ -3,8 +3,9 @@
  *
  * The page is for the hackathon judges, most of whom do not work in
  * insurance, and for owners and operations leads at the insurance agencies
- * that would buy it. After the hero it has two sections: the live agent and
- * one short answer to each of the four judging criteria.
+ * that would buy it. After the hero it has three sections: the live agent,
+ * one short answer to each of the four judging criteria, and what we used
+ * from the event technologies (src/content/stack.ts).
  *
  * All figures come from the synthetic scenario in
  * src/lib/submission/scenario.ts and the appetite guide in
