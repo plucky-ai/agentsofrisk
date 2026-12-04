@@ -1,8 +1,8 @@
 /**
- * How the project is built and which event systems it uses, for the home
- * page's "How we build it" section.
+ * How each event technology is used, for the home page's "Technology"
+ * section.
  *
- * Every figure in BUILD comes from this repository's history on GitHub
+ * Every figure in MERGET comes from this repository's history on GitHub
  * (pull requests 1 to 8, first commit 29b839c to merge 1593f41). The evidence
  * and how to recount it are in docs/MERGET.md. Recount before changing them.
  *
@@ -10,10 +10,9 @@
  * mark something "In use" once it runs.
  */
 
-export const BUILD = {
-  label: "How we build it",
-  headline: "Seven pull requests merged in the first two hours.",
-  lede: "Several coding agents work on this repository at once. Merget’s merge queue puts their pull requests in order, resolves the conflicts between them and records what it did.",
+export const MERGET = {
+  title: "Merget, in the first two hours.",
+  body: "Several coding agents work on this repository at once. Merget’s merge queue puts their pull requests in order, resolves the conflicts between them and records what it did.",
   facts: [
     {
       figure: "4,746 lines",
@@ -31,38 +30,19 @@ export const BUILD = {
       body: "A redesign had rewritten the home page while the live agent’s pull request edited the same file. Merget merged the two and landed it 4 minutes after the pull request opened.",
     },
   ],
-  safety: {
-    title: "Why the merge can be trusted.",
-    points: [
-      {
-        title: "The conflict was resolved with a written record.",
-        body: "Commit 14f8e62 lists the file, both sides’ changes, the three regions it dropped and the checks the result passed.",
-      },
-      {
-        title: "The result is checked, not just produced.",
-        body: "Merget confirmed the resolution stayed inside the conflicted file, kept both sides’ dependencies and left every line git merged on its own unchanged.",
-      },
-      {
-        title: "Each queue batch runs our checks.",
-        body: "Lint, the test suite and a production build run on every pull request and on every Merget queue branch.",
-      },
-    ],
-  },
-  whyIntake: {
-    title: "Why it matters for submission intake.",
-    body: "Appetite rules, document checklists and prompts decide what a business owner is told. When several agents change them in the same hour, each change still lands in order, tested, with a record an agency principal can read.",
-  },
 } as const;
 
 export type SystemStatus = "In use" | "Built, not yet run" | "Planned" | "Not in use";
 
 export const SYSTEMS: {
+  label: string;
   headline: string;
   lede: string;
   rows: readonly { name: string; kind: "Required" | "Optional"; intake: string; status: SystemStatus; detail: string }[];
 } = {
-  headline: "Each event system, in submission intake.",
-  lede: "What each one does when a business owner asks their agency for a quote, and whether it runs today.",
+  label: "Technology",
+  headline: "How we used each technology.",
+  lede: "What each event technology does when a business owner asks their agency for a quote, and whether it runs today.",
   rows: [
     {
       name: "PRISM",

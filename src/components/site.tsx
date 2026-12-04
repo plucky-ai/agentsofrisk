@@ -13,9 +13,8 @@ export function Logo() {
 }
 
 const LINKS = [
-  { href: "/#how", label: "How it works" },
-  { href: "/#buyers", label: "Who buys it" },
-  { href: "/#roi", label: "Return" },
+  { href: "/#technology", label: "Technology" },
+  { href: "/#go-to-market", label: "Go to market" },
   { href: "/evals", label: "Test results" },
 ] as const;
 
@@ -31,7 +30,7 @@ function HeaderNav({ label }: { label?: string }) {
             {link.label}
           </Link>
         ))}
-        <Link href="/demo" className="rounded-full bg-[var(--ink)] px-4 py-1.5 text-[13px] font-medium whitespace-nowrap text-white transition-opacity hover:opacity-80">
+        <Link href="/#demo" className="rounded-full bg-[var(--ink)] px-4 py-1.5 text-[13px] font-medium whitespace-nowrap text-white transition-opacity hover:opacity-80">
           Try the live agent
         </Link>
       </div>
@@ -62,7 +61,7 @@ export function SiteFooter() {
           Agents of Risk is a hackathon prototype. All submission data is synthetic. The BoundAI handoff is a mock: no BoundAI API is called, and we are not affiliated with OIP Insurtech.
         </p>
         <div className="flex gap-5">
-          <Link href="/demo" className="hover:text-[var(--ink)]">
+          <Link href="/#demo" className="hover:text-[var(--ink)]">
             Demo
           </Link>
           <Link href="/evals" className="hover:text-[var(--ink)]">
