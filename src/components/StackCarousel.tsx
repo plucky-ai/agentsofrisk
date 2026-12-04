@@ -2,7 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { SYSTEMS, type SystemId } from "@/content/stack";
+import { PRISM_FINDINGS, SYSTEMS, type SystemId } from "@/content/stack";
 
 const WHITE = "rgba(255,255,255,0.95)";
 const CARD = { fill: "rgba(255,255,255,0.94)", filter: "url(#stack-shadow)" };
@@ -27,33 +27,36 @@ function Pill({ x, y, w, text, on = false }: { x: number; y: number; w: number; 
  * white lines over a grained gradient, with a single orange mark.
  */
 const ART: Record<SystemId, ReactNode> = {
-  // A trace of one conversation, ending in the decision.
+  // What PRISM found in our own traces: totals, then the traces it flagged.
   prism: (
     <>
-      <rect x="62" y="44" width="276" height="212" rx="18" {...CARD} />
-      <text x="86" y="76" style={LABEL}>
-        One conversation, traced
+      <rect x="36" y="24" width="328" height="252" rx="18" {...CARD} />
+      <text x="58" y="56" style={{ ...TEXT, fontWeight: 600 }}>
+        PRISM findings
       </text>
-      <path d="M92 104v104" stroke="rgba(0,0,0,0.15)" />
-      {[
-        ["Model call", "Read the loss runs"],
-        ["Tool call", "Checked the appetite guide"],
-        ["Document check", "A fire the owner left out"],
-      ].map(([kind, what], i) => (
-        <g key={kind}>
-          <circle cx="92" cy={104 + i * 40} r="3.5" fill="var(--ink)" />
-          <text x="108" y={101 + i * 40} style={LABEL}>
-            {kind}
+      <Pill x={196} y={40} w={146} text={`Real data, ${PRISM_FINDINGS.asOf}`} />
+      {PRISM_FINDINGS.stats.map((stat, i) => (
+        <g key={stat.label}>
+          <text x={58 + i * 98} y="102" style={{ fontSize: 24, fontWeight: 600, fill: "var(--ink)", letterSpacing: "-0.03em" }}>
+            {stat.value}
           </text>
-          <text x="108" y={116 + i * 40} style={TEXT}>
-            {what}
+          <text x={58 + i * 98} y="118" style={LABEL}>
+            {stat.label}
           </text>
         </g>
       ))}
-      <circle cx="92" cy="226" r="6" fill="var(--mark)" />
-      <text x="108" y="230" style={{ ...TEXT, fontWeight: 600 }}>
-        Held for the broker
-      </text>
+      <path d="M58 136h284" stroke="rgba(0,0,0,0.1)" />
+      {PRISM_FINDINGS.flags.map((flag, i) => (
+        <g key={flag.traces}>
+          <circle cx="62" cy={164 + i * 40} r={"fault" in flag ? 4.5 : 3.5} fill={"fault" in flag ? "var(--mark)" : "var(--ink)"} />
+          <text x="78" y={160 + i * 40} style={{ ...LABEL, fontFamily: "var(--font-geist-mono), ui-monospace, monospace", fontSize: 9.5 }}>
+            Flagged in {flag.traces}
+          </text>
+          <text x="78" y={175 + i * 40} style={{ ...TEXT, fontSize: 11.5 }}>
+            {flag.text}
+          </text>
+        </g>
+      ))}
     </>
   ),
   // Pull requests joining one branch.
