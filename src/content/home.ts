@@ -26,16 +26,14 @@ const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 /** The loss the owner did not mention, in the demo's "undisclosed loss" loss runs. */
 export const UNDISCLOSED_LOSS = 182_400;
 
-export const HEADLINE = "Quotes stall on missing paperwork, not on the market.";
+export const HEADLINE = "The AI submission assistant for insurance agencies.";
 
 /** Kept under 60 characters so search results show all of it. */
 export const SEO_TITLE = "Agents of Risk | Quote intake by text and voice";
 
 export const HOME = {
-  /** The line over the headline: who the page is for. */
-  audience: "For retail insurance agencies",
   headline: HEADLINE,
-  lede: "Agents of Risk is your agency’s assistant for new quote requests. A business owner texts or calls, and it takes the request, explains in plain language which documents are needed and how to get them, follows up until they arrive, checks each one, and hands your broker a complete submission to send to market.",
+  lede: "When a business owner texts or calls your agency for a quote, Agents of Risk tells them which documents are needed, follows up until they arrive and checks each one. Your broker gets a complete submission, the package insurers need before they can quote, ready to send to market.",
   demoNote:
     "A synthetic Texas restaurant group. You play the business owner on a phone: text the agency, leave a voice message or attach a photo of a document. The checklist, document checks and appetite check are computed by code, not by the model. Attach the loss runs with a fire the owner did not mention to watch the agent hand the file to the broker instead of passing it as clean.",
 } as const;
