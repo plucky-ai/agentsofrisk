@@ -58,9 +58,9 @@ export const SYSTEMS: { label: string; headline: string; lede: string; slides: r
       name: "ElevenLabs",
       logo: "/logos/elevenlabs.svg",
       title: "Gives the agent a voice.",
-      body: "Many owners would rather call than type. ElevenLabs reads the recorded call in the demo phone aloud, both sides, in natural voices.",
-      points: ["The replies are what the live agent answered", "The same agent and checks sit behind the voice"],
-      cta: { label: "Hear the test call", href: "#demo" },
+      body: "Many owners would rather call than type. On a live call in the demo phone, ElevenLabs turns what the owner says into text for the agent and reads the agent's reply aloud.",
+      points: ["The spoken words are the agent's reply, unchanged", "The same agent and checks sit behind the voice"],
+      cta: { label: "Call the agent", href: "#demo" },
     },
   ],
 };

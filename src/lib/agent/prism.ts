@@ -20,26 +20,14 @@ export function traceSteps(r: Pick<AgentResult, "steps">) {
 
 export type TraceOutcome = "sent" | "off" | "failed";
 
-/** Never throws: tracing must not break the agent. Says whether PRISM accepted the trace. */
-export async function sendTrace(sessionId: string, r: AgentResult, extra: Record<string, unknown> = {}): Promise<TraceOutcome> {
+/** Send one trace. Never throws: tracing must not break the agent. Says whether PRISM accepted it. */
+export async function postTrace(trace: Record<string, unknown>): Promise<TraceOutcome> {
   if (!prismConfigured()) return "off";
   try {
     const res = await fetch(`${HOST}/api/traces`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-PRISMtrace-Key": process.env.PRISM_API_KEY! },
-      body: JSON.stringify({
-        project_id: process.env.PRISM_PROJECT_ID,
-        model: r.model,
-        input_messages: r.input,
-        output_message: r.reply,
-        latency_ms: r.latencyMs,
-        token_count_input: r.usage.inputTokens,
-        token_count_output: r.usage.outputTokens,
-        session_id: sessionId,
-        agent_id: AGENT_ID,
-        agent_name: AGENT_NAME,
-        metadata: { ...extra, guard: r.guard ?? null, model_calls: r.modelSteps, tool_calls: traceSteps(r) },
-      }),
+      body: JSON.stringify({ project_id: process.env.PRISM_PROJECT_ID, ...trace }),
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) console.warn(`PRISM trace rejected: ${res.status}`);
@@ -48,4 +36,20 @@ export async function sendTrace(sessionId: string, r: AgentResult, extra: Record
     console.warn("PRISM trace failed:", err instanceof Error ? err.message : err);
     return "failed";
   }
+}
+
+/** One agent turn, with every model call and tool call of that turn in metadata. */
+export function sendTrace(sessionId: string, r: AgentResult, extra: Record<string, unknown> = {}): Promise<TraceOutcome> {
+  return postTrace({
+    model: r.model,
+    input_messages: r.input,
+    output_message: r.reply,
+    latency_ms: r.latencyMs,
+    token_count_input: r.usage.inputTokens,
+    token_count_output: r.usage.outputTokens,
+    session_id: sessionId,
+    agent_id: AGENT_ID,
+    agent_name: AGENT_NAME,
+    metadata: { ...extra, guard: r.guard ?? null, model_calls: r.modelSteps, tool_calls: traceSteps(r) },
+  });
 }
