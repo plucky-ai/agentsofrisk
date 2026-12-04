@@ -6,7 +6,7 @@ import { PopDownBar } from "@/components/pop-down-bar";
 export function Logo() {
   return (
     <span className="inline-flex items-start gap-[3px] text-[20px] leading-[1.2] font-semibold tracking-[-0.035em] text-[var(--ink)]">
-      Agents of Risk
+      Chaser
       <span aria-hidden className="mt-1 size-1.5 shrink-0 rounded-full bg-[var(--mark)]" />
     </span>
   );
@@ -21,7 +21,7 @@ const LINKS = [
 function HeaderNav({ label }: { label?: string }) {
   return (
     <nav aria-label={label} className="mx-auto flex h-14 max-w-[1120px] items-center justify-between gap-6 px-6">
-      <Link href="/" aria-label="Agents of Risk home">
+      <Link href="/" aria-label="Chaser home">
         <Logo />
       </Link>
       <div className="flex items-center gap-7">
@@ -58,7 +58,7 @@ export function SiteFooter() {
     <footer className="mx-auto max-w-[1120px] px-6 text-[13px] text-[var(--ink-3)]">
       <div className="flex flex-col gap-3 border-t border-[var(--rule)] py-8 sm:flex-row sm:items-start sm:justify-between">
         <p className="max-w-[52em]">
-          Agents of Risk is a hackathon prototype. All submission data is synthetic. The BoundAI handoff is a mock: no BoundAI API is called, and we are not affiliated with OIP Insurtech.
+          Chaser is a hackathon prototype. All submission data is synthetic. The BoundAI handoff is a mock: no BoundAI API is called, and we are not affiliated with OIP Insurtech.
         </p>
         <div className="flex gap-5">
           <Link href="/#demo" className="hover:text-[var(--ink)]">

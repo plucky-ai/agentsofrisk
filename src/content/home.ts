@@ -1,5 +1,5 @@
 /**
- * What the Agents of Risk home page says, in one place.
+ * What the Chaser home page says, in one place.
  *
  * The page is for the hackathon judges, most of whom do not work in
  * insurance, and for owners and operations leads at the insurance agencies
@@ -18,11 +18,11 @@ import { FACTS } from "@/lib/submission/scenario";
 export const HEADLINE = "The AI submission assistant for insurance agencies.";
 
 /** Kept under 60 characters so search results show all of it. */
-export const SEO_TITLE = "Agents of Risk | Quote intake by text and voice";
+export const SEO_TITLE = "Chaser | Quote intake by text and voice";
 
 export const HOME = {
   headline: HEADLINE,
-  lede: "When a business owner texts or calls your agency for a quote, Agents of Risk tells them which documents are needed, follows up until they arrive and checks each one. Your broker gets a complete submission, the package insurers need before they can quote, ready to send to market.",
+  lede: "When a business owner texts or calls your agency for a quote, Chaser tells them which documents are needed, follows up until they arrive and checks each one. Your broker gets a complete submission, the package insurers need before they can quote, ready to send to market.",
 } as const;
 
 /** The live agent, on the page. */
