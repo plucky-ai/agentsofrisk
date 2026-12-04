@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-69 -8 650 650">
+  <!-- The Block Convey mark, same geometry as components/Logo.tsx. The painted
+       artwork spans 512x634 (centerlines grown by half the 54.64 stroke), so a
+       650-square viewBox centers it with a small margin for favicon framing. -->
+  <g fill="#0B9387" stroke="#0B9387" stroke-width="54.64" stroke-linejoin="round">
+    <polygon points="27.32,27.32 273.68,27.32 150.50,240.67" />
+    <polygon points="238.32,274.68 484.68,274.68 361.50,61.33" />
+    <polygon points="237.32,359.32 483.68,359.32 360.50,572.67" />
+    <polygon points="27.32,606.68 273.68,606.68 150.50,393.33" />
+  </g>
+</svg>

@@ -236,6 +236,58 @@ body {
   padding-right: 0;
 }
 
+/* The technology carousel: logo tabs, arrows, and a slide that fades in. */
+.pb-logo-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 4px 14px;
+  border: 1px solid var(--rule-2);
+  border-radius: 18px;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 200ms, color 200ms, opacity 200ms;
+}
+.pb-logo-tab img {
+  opacity: 0.45;
+  filter: grayscale(1);
+  transition: opacity 200ms, filter 200ms;
+}
+.pb-logo-tab:hover img,
+.pb-logo-tab.is-active img {
+  opacity: 1;
+  filter: none;
+}
+.pb-logo-tab.is-active {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.pb-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  transition: opacity 200ms;
+}
+.pb-arrow:hover {
+  opacity: 0.8;
+}
+.pb-logo-tab:focus-visible,
+.pb-arrow:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pb-slide {
+    animation: rise 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
 /* === A black panel === */
 .pb-dark {
   position: relative;
