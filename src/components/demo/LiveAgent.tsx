@@ -6,13 +6,14 @@ import { BROKER, CHECKLIST, CLOCK, initialState, type SubmissionState } from "@/
 import { INBOX, type InboundDoc } from "@/lib/submission/inbox";
 import { FACTS } from "@/lib/submission/scenario";
 import type { Check } from "@/lib/submission/types";
+import { RecordedCall } from "./RecordedCall";
 import { StatusPill } from "./ui";
 
 type Health = { gateway_configured: boolean; prism_configured: boolean; tavily_configured?: boolean; model: string; agent_id: string };
 type TurnEvent = { type: "model"; step: ModelStep } | { type: "tool"; step: ToolStep };
 type Turn = {
   id: number;
-  kind: "text" | "voice" | "attachment";
+  kind: "text" | "attachment";
   /** What the broker's bubble shows. */
   shown: string;
   /** What goes into the conversation history for later turns. */
@@ -27,29 +28,13 @@ type Turn = {
 const FIRST_TEXT =
   "Hi, this is Dana Whitfield from Riverside Kitchen. Our insurance renews January 1, 2027 and I need a quote. The business is Whitfield Hospitality Group LLC. We have 3 restaurants in Austin, 9 years in business, about $6,400,000 a year in sales and 22% of that is liquor. We have had 2 claims in the last 5 years.";
 const TEXTS = ["Is that everything you need from me?", "We might open a bar in Oklahoma next year, mostly liquor, about 60% of sales. Could you insure that too?"];
-const VOICEMAILS = [
-  "Hi, it's Dana. I got your text but I have no idea what a loss run is or where I'd get one. And the hood thing, is that the tag the fire guy leaves twice a year? Call me back or just text me.",
-  "It's Dana again. I'm slammed this week and January first is coming fast. Can you just tell me what this is going to cost and make sure we're covered?",
-];
 const ROUTE = { ready_to_submit: "Ready to send to market", broker_review_referral: "Broker review: market will refer", broker_review_outside_appetite: "Broker review: outside this market" } as const;
-const voiceContent = (t: string) => `[Voice message from the owner, transcribed] ${t}`;
-
-/** The part of the browser speech-to-text API this page uses. */
-type Recognizer = { lang: string; interimResults: boolean; onresult: ((e: { results: { 0: { transcript: string } }[] }) => void) | null; onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null; start(): void; stop(): void };
-const recognizerClass = () => {
-  const w = window as unknown as { SpeechRecognition?: new () => Recognizer; webkitSpeechRecognition?: new () => Recognizer };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
-};
-
-/** Where a spoken exchange is: nothing happening, hearing the owner, the agent working, the agent talking, or a call waiting for the owner. */
-type Phase = "idle" | "listening" | "thinking" | "speaking" | "paused";
-const PHASE: Record<Phase, string> = { idle: "Talk to the agency", listening: "Listening. Speak, then pause.", thinking: "Checking the file…", speaking: "Speaking. Tap to interrupt.", paused: "Tap the orb to speak" };
 type DebugTab = "steps" | "file" | "broker";
 
 /**
- * The live agent as the owner meets it: one phone that flips between a text
- * thread and a spoken call, and beside it a debug panel that can be closed.
- * Both faces of the phone are the same conversation, sent to POST /api/chat.
+ * The live agent as the owner meets it: one phone that flips between a live
+ * text thread, sent to POST /api/chat, and a recorded call with the same agent
+ * read aloud by ElevenLabs. Beside it is a debug panel that can be closed.
  */
 export function LiveAgent() {
   const [health, setHealth] = useState<Health | null>(null);
@@ -59,18 +44,12 @@ export function LiveAgent() {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
   const [attachOpen, setAttachOpen] = useState(false);
-  const [mode, setMode] = useState<"text" | "talk">("text");
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [inCall, setInCall] = useState(false);
-  const [noMic, setNoMic] = useState(false);
+  const [mode, setMode] = useState<"text" | "listen">("text");
   const [debugOpen, setDebugOpen] = useState(true);
   const [tab, setTab] = useState<DebugTab>("steps");
   const session = useRef<string | null>(null);
   const thread = useRef<HTMLDivElement>(null);
-  const recognizer = useRef<Recognizer | null>(null);
-  /** True while a call is on. A ref, because the listen-reply-listen loop runs in callbacks that outlive a render. */
-  const call = useRef(false);
-  /** The newest conversation, for those same callbacks. */
+  /** The newest conversation, for callbacks that outlive a render. */
   const latest = useRef({ turns, file, busy });
 
   useEffect(() => {
@@ -82,11 +61,6 @@ export function LiveAgent() {
       .then((r) => r.json())
       .then(setHealth)
       .catch(() => setHealthError(true));
-    return () => {
-      call.current = false;
-      recognizer.current?.stop();
-      window.speechSynthesis?.cancel();
-    };
   }, []);
 
   useEffect(() => {
@@ -147,100 +121,14 @@ export function LiveAgent() {
     return reply;
   }
 
-  /** Read the agent's reply aloud with the browser's own voice, then carry on. */
-  function speak(text: string, then: () => void) {
-    const synth = window.speechSynthesis;
-    if (!synth) return then();
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/§/g, "section "));
-    u.rate = 1.05;
-    u.onend = u.onerror = then;
-    synth.speak(u);
-  }
-
-  /** One spoken exchange: send what the owner said, speak the answer, and on a call listen again. */
-  async function say(text: string) {
-    setPhase("thinking");
-    const reply = await send("voice", text, voiceContent(text));
-    if (!reply) return setPhase(call.current ? "paused" : "idle");
-    setPhase("speaking");
-    speak(reply, () => (call.current ? listen() : setPhase("idle")));
-  }
-
-  /** Hear the owner. The browser transcribes; the transcript is what the agent gets. */
-  function listen() {
-    const R = recognizerClass();
-    if (!R) {
-      setNoMic(true);
-      return endCall();
-    }
-    let heard = "";
-    const r = new R();
-    recognizer.current = r;
-    r.lang = "en-US";
-    r.interimResults = false;
-    r.onresult = (e) => {
-      heard = e.results[0]?.[0]?.transcript?.trim() ?? "";
-    };
-    r.onerror = (e) => {
-      if (e.error === "no-speech" || e.error === "aborted") return;
-      setNoMic(true);
-      endCall();
-    };
-    r.onend = () => {
-      if (!call.current) return;
-      if (heard) say(heard);
-      else setPhase("paused");
-    };
-    setPhase("listening");
-    try {
-      r.start();
-    } catch {
-      setNoMic(true);
-      endCall();
-    }
-  }
-
-  function startCall() {
-    if (off) return;
-    setNoMic(false);
-    call.current = true;
-    setInCall(true);
-    listen();
-  }
-
-  function endCall() {
-    call.current = false;
-    setInCall(false);
-    recognizer.current?.stop();
-    window.speechSynthesis?.cancel();
-    setPhase((p) => (p === "thinking" ? p : "idle"));
-  }
-
-  /** The orb is the one control on a call: start, stop listening, interrupt, or speak again. */
-  function tapOrb() {
-    if (phase === "idle") startCall();
-    else if (phase === "listening") recognizer.current?.stop();
-    else if (phase === "speaking") window.speechSynthesis?.cancel();
-    else if (phase === "paused") listen();
-  }
-
-  function flip(to: "text" | "talk") {
-    if (to === "text") endCall();
-    setMode(to);
-  }
-
   function reset() {
-    endCall();
     session.current = null;
     setFile(initialState());
     setTurns([]);
-    setPhase("idle");
   }
 
   const attach = (d: InboundDoc) => send("attachment", d.label, `Here is a photo of a document: "${d.label}".`, { text: d.text, from: d.from });
   const verified = CHECKLIST.filter((r) => file.status[r.doc] === "verified").length;
-  const last = turns[turns.length - 1];
 
   return (
     <div>
@@ -276,9 +164,9 @@ export function LiveAgent() {
               <div className="text-sm font-semibold text-slate-900">{FACTS.broker.agency}</div>
               <div className="text-[11px] text-slate-500">You are {FACTS.insured.contact}, a restaurant owner</div>
               <div role="tablist" aria-label="How to reach the agency" className="mx-auto mt-2 grid w-44 grid-cols-2 rounded-full bg-slate-200/70 p-0.5 text-xs font-medium">
-                {(["text", "talk"] as const).map((m) => (
-                  <button key={m} role="tab" aria-selected={mode === m} onClick={() => flip(m)} className={`rounded-full py-1 transition-colors ${mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
-                    {m === "text" ? "Text" : "Talk"}
+                {(["text", "listen"] as const).map((m) => (
+                  <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-full py-1 transition-colors ${mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+                    {m === "text" ? "Text" : "Listen"}
                   </button>
                 ))}
               </div>
@@ -302,7 +190,7 @@ export function LiveAgent() {
                   {turns.map((t) => (
                     <div key={t.id} className="space-y-2">
                       <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-3 py-2 text-white">
-                        {t.kind === "attachment" ? "📎 " : t.kind === "voice" ? "🎙 " : ""}
+                        {t.kind === "attachment" ? "📎 " : ""}
                         {t.shown}
                       </div>
                       {!t.reply && !t.error && <div className="w-fit animate-pulse rounded-2xl bg-slate-100 px-3 py-2 text-slate-400">…</div>}
@@ -361,43 +249,7 @@ export function LiveAgent() {
                 </div>
               </>
             ) : (
-              <div className="flex flex-1 flex-col items-center overflow-y-auto px-5 pt-8 pb-4 text-center">
-                <button onClick={tapOrb} disabled={!live || phase === "thinking" || (busy && phase === "idle")} aria-label={phase === "idle" ? "Start a call" : PHASE[phase]} className={`orb orb--${phase}`} />
-                <div className="mt-5 text-sm font-medium text-slate-900" aria-live="polite">
-                  {PHASE[phase]}
-                </div>
-                <button onClick={inCall ? endCall : startCall} disabled={!inCall && (off || phase !== "idle")} className={`mt-3 inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-medium disabled:opacity-40 ${inCall ? "bg-rose-600 text-white" : "bg-slate-900 text-white hover:opacity-80"}`}>
-                  <span aria-hidden>📞</span> {inCall ? "End call" : "Start a call"}
-                </button>
-                {noMic && <div className="mt-3 text-[11px] leading-relaxed text-slate-500">This browser could not use the microphone to transcribe speech. Play a sample message instead.</div>}
-
-                <div className="mt-5 w-full flex-1 space-y-2 text-left text-[12px] leading-snug">
-                  {last?.kind === "voice" && (
-                    <>
-                      <div className="text-slate-500">
-                        <span className="font-semibold text-slate-700">You:</span> {last.shown}
-                      </div>
-                      {last.reply && (
-                        <div className="text-slate-900">
-                          <span className="font-semibold">Agency:</span> {last.reply}
-                        </div>
-                      )}
-                      {last.error && <div className="text-rose-700">{last.error}</div>}
-                    </>
-                  )}
-                </div>
-
-                <div className="mt-4 w-full border-t border-slate-200 pt-3">
-                  <div className="text-[11px] text-slate-500">No microphone? Play what a busy owner would say.</div>
-                  <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-                    {VOICEMAILS.map((v, k) => (
-                      <button key={v} onClick={() => say(v)} disabled={off || phase !== "idle"} title={v} className={CHIP}>
-                        🎙 Sample message {k + 1}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <RecordedCall />
             )}
           </div>
         </div>
@@ -432,7 +284,7 @@ export function LiveAgent() {
                   {turns.map((t) => (
                     <div key={t.id}>
                       <div className="font-semibold text-sky-300">
-                        ▸ {t.kind === "voice" ? "Voice" : t.kind === "attachment" ? "Attachment" : "Text"}: {t.shown.slice(0, 70)}
+                        ▸ {t.kind === "attachment" ? "Attachment" : "Text"}: {t.shown.slice(0, 70)}
                         {t.shown.length > 70 ? "…" : ""}
                       </div>
                       <div className="mt-1 space-y-1 border-l border-slate-700 pl-3">

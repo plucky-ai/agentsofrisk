@@ -29,12 +29,6 @@ export const DEMO = {
   note: "All data is synthetic.",
 } as const;
 
-/** The recorded test call under the demo card. The conversation itself is in sample-call.json. */
-export const LISTEN = {
-  label: "Hear it",
-  headline: "Or listen to the same owner call.",
-} as const;
-
 export type Criterion = {
   /** The judging criterion this answers, in the brief's own words. */
   label: string;
