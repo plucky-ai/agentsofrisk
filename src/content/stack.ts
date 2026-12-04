@@ -58,9 +58,9 @@ export const SYSTEMS: { label: string; headline: string; lede: string; slides: r
       name: "ElevenLabs",
       logo: "/logos/elevenlabs.svg",
       title: "Gives the agent a voice.",
-      body: "Many owners would rather call than type. ElevenLabs reads the test call on this page aloud, both sides, in natural voices.",
+      body: "Many owners would rather call than type. ElevenLabs reads the recorded call in the demo phone aloud, both sides, in natural voices.",
       points: ["The replies are what the live agent answered", "The same agent and checks sit behind the voice"],
-      cta: { label: "Hear the test call", href: "#listen" },
+      cta: { label: "Hear the test call", href: "#demo" },
     },
   ],
 };
