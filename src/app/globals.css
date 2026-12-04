@@ -413,3 +413,7 @@ body {
     transform: scale(1.06);
   }
 }
+.orb--small {
+  width: 112px;
+  height: 112px;
+}

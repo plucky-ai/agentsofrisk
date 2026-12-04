@@ -29,14 +29,8 @@ export const HOME = {
 export const DEMO = {
   label: "Live demo",
   headline: "You own a restaurant group. Text your insurance agency.",
-  body: `The real agent, not a recording. You are ${FACTS.insured.contact}, texting ${FACTS.broker.agency} for a quote. Flip the phone to Talk to speak with it instead.`,
+  body: `The real agent. You are ${FACTS.insured.contact}, texting ${FACTS.broker.agency} for a quote. Flip the phone to Listen to hear a recorded call with the same agent, read aloud by ElevenLabs.`,
   note: "All data is synthetic.",
-} as const;
-
-/** The recorded test call under the demo card. The conversation itself is in sample-call.json. */
-export const LISTEN = {
-  label: "Hear it",
-  headline: "Or listen to the same owner call.",
 } as const;
 
 export type Criterion = {
