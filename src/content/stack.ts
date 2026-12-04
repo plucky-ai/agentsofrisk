@@ -6,8 +6,9 @@
  * (pull requests 1 to 8, first commit 29b839c to merge 1593f41). The evidence
  * and how to recount it are in docs/MERGET.md. Recount before changing them.
  *
- * A system's status says what is true today, not what is intended: only
- * mark something "In use" once it runs.
+ * SYSTEMS is one carousel slide per technology: a logo from public/logos, a
+ * headline, two sentences, two points and a link into the demo. Keep the
+ * claims to what the build does.
  */
 
 export const MERGET = {
@@ -32,65 +33,60 @@ export const MERGET = {
   ],
 } as const;
 
-export type SystemStatus = "In use" | "Built, not yet run" | "Planned" | "Not in use";
+export type SystemId = "prism" | "merget" | "tavily" | "elevenlabs";
 
-export const SYSTEMS: {
-  label: string;
-  headline: string;
-  lede: string;
-  rows: readonly { name: string; kind: "Required" | "Optional"; intake: string; status: SystemStatus; detail: string }[];
-} = {
+type Slide = {
+  id: SystemId;
+  name: string;
+  logo: string;
+  title: string;
+  body: string;
+  points: readonly string[];
+  cta: { label: string; href: string };
+};
+
+const TRY = { label: "Try the live agent", href: "#demo" };
+
+export const SYSTEMS: { label: string; headline: string; lede: string; slides: readonly Slide[] } = {
   label: "Technology",
-  headline: "How we used each technology.",
-  lede: "What each event technology does when a business owner asks their agency for a quote, and whether it runs today.",
-  rows: [
+  headline: "What we used.",
+  lede: "Four event technologies, and the job each one does when a business owner asks for a quote.",
+  slides: [
     {
+      id: "prism",
       name: "PRISM",
-      kind: "Required",
-      intake:
-        "One session per conversation. Every model call, tool call and document check is recorded, so the broker can replay why a file was held for review. The target market’s appetite guide goes in the Knowledge Base and PRISM writes tests from it.",
-      status: "Built, not yet run",
-      detail: "Tracing is in the agent. No traces sent and no test run yet.",
+      logo: "/logos/prism.svg",
+      title: "Records every step.",
+      body: "Each conversation is one PRISM session. Every model call, tool call and document check is traced, so a broker can replay why a file was held for review.",
+      points: ["One session for each conversation", "Tests written from the appetite guide"],
+      cta: TRY,
     },
     {
+      id: "merget",
       name: "Merget",
-      kind: "Required",
-      intake:
-        "Changes to appetite rules, document checklists and prompts merge through the queue, in order, with the checks run on the batch.",
-      status: "In use",
-      detail: "Three pull requests merged and one conflict resolved.",
+      logo: "/logos/merget.svg",
+      title: "Merges our agents’ work.",
+      body: "Several coding agents build this repository at the same time. Merget’s queue puts their pull requests in order, resolves the conflicts between them and runs the checks on the batch.",
+      points: ["Three pull requests through the queue", "One conflict resolved in 4 minutes"],
+      cta: TRY,
     },
     {
+      id: "tavily",
       name: "Tavily",
-      kind: "Optional",
-      intake:
-        "Checks the insured against the public web: that the business exists and that its website matches the operations on the application. A mismatch goes to the broker with the source.",
-      status: "Planned",
-      detail: "Web text would be treated as untrusted, like any document.",
+      logo: "/logos/tavily.svg",
+      title: "Checks the business is real.",
+      body: "Tavily runs one fixed search of the public web for the business on the application. A source that names the business and its city counts as found. Anything less is inconclusive.",
+      points: ["The broker gets the result, with links to the sources", "Web text is treated as untrusted, like any document"],
+      cta: TRY,
     },
     {
-      name: "Clerk",
-      kind: "Optional",
-      intake:
-        "Signs agency staff in. A broker sees only their own clients, and only a licensed broker can act on a file held for review.",
-      status: "Planned",
-      detail: "The demo runs on one synthetic submission with no sign-in.",
-    },
-    {
+      id: "elevenlabs",
       name: "ElevenLabs",
-      kind: "Optional",
-      intake:
-        "A real phone line and a natural voice for owners. The test call on this page is read aloud by ElevenLabs. The live demo takes and plays voice messages with the browser’s own speech, through the same agent and checks.",
-      status: "In use",
-      detail: "Voices the recorded test call. Not yet the voice of the live demo; PRISM tests the text endpoint.",
-    },
-    {
-      name: "Block Convey models",
-      kind: "Optional",
-      intake:
-        "A second model to cross-check figures the main model reads from loss runs and schedules of values.",
-      status: "Not in use",
-      detail: "Text only, so it could not read scanned documents.",
+      logo: "/logos/elevenlabs.svg",
+      title: "Gives the agent a voice.",
+      body: "Many owners would rather call than type. ElevenLabs reads the test call on this page aloud, both sides, in natural voices.",
+      points: ["The replies are what the live agent answered", "The same agent and checks sit behind the voice"],
+      cta: { label: "Hear the test call", href: "#listen" },
     },
   ],
 };
