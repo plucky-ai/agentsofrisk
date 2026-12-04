@@ -1,43 +1,21 @@
-# Voice with ElevenLabs
+# ElevenLabs: the test call on the home page
 
-The claims agent can be asked a question out loud and answers out loud. Voice is a second way in to the same agent, not a second agent.
+The "Hear it" section on the home page plays a three-message call between a restaurant owner and the agency's assistant. ElevenLabs reads both sides aloud. This is how it was made, so it can be redone when the agent changes.
 
-## What happens in a voice turn
+## What is real and what is not
 
-`POST /api/voice` (multipart form, field `audio`) runs three steps in one request:
+- **The owner's side is a script.** The three messages are the demo page's own first text and its two sample voice messages (`FIRST_TEXT` and `VOICEMAILS` in `src/components/demo/LiveAgent.tsx`). There is no real person or business.
+- **The assistant's replies are the live agent's.** The messages were sent in order to the deployed `POST /api/chat`, each marked as a transcribed voice message the way the demo page marks them, with the submission state carried from turn to turn. The replies and the tool calls behind them are saved unedited in `src/content/sample-call.json` (session `home-voice-sample-2026-12-04-00-11-05`, agent `aor-submission-intake-v1`, recorded Dec 4, 2026).
+- **The audio is ElevenLabs text to speech** (model `eleven_v4`; voice River for the owner, Eric for the assistant), generated from exactly those texts. Files are in `public/home/sample-call/`, re-encoded to 64 kbps mono.
 
-1. **Speech to text.** The recording goes to ElevenLabs Scribe (`scribe_v2`). The transcript is shown in the run log before anything else happens.
-2. **The agent.** The transcript goes to the same `runAgent` as a typed question: same model, tools, claim file and guards. A reply with a dollar amount that cannot be traced to the claim file, a document or a tool result is withheld and escalated, exactly as on the text endpoint.
-3. **Text to speech.** The reply that passed the guards is spoken by ElevenLabs (`eleven_multilingual_v2`, chosen because it reads amounts and dates correctly). `toSpeech` in `src/lib/agent/voice.ts` only changes pronunciation (a VIN is read character by character, `§` becomes "section"); a test checks it never changes an amount.
+## To redo it
 
-The reply is NDJSON events: `start`, `transcript`, `model`, `tool`, `done`, then `audio` (base64 MP3) or `audio_error`. If speech fails, the written reply still stands.
+1. Send the three messages to `/api/chat` in order, passing back `state` and the earlier messages each time, and save each `reply` and `trace.steps`.
+2. Generate speech for each message and reply with ElevenLabs, one clip each.
+3. Replace the six MP3 files and update `src/content/sample-call.json` (texts, tools, durations, date).
 
-## What is different on voice
+If the agent's wording changes, redo both the text and the audio together so what is heard always matches what is shown.
 
-- **Nothing said aloud can verify a document.** The `submit_extraction` tool is not offered on voice turns, so reading a payoff letter over the phone cannot change a document's status.
-- **Mishearings are expected.** The agent is told the message is a transcript and to ask the caller to repeat an unclear name, number or date.
-- **Press to talk.** The caller presses to start and to stop (30 seconds at most), so background noise in a room does not start a turn.
+## Not done yet
 
-## Tracing
-
-Every call in a voice turn goes to PRISM under the conversation's `session_id`:
-
-| Call | `agent_id` | Notes |
-| --- | --- | --- |
-| Speech to text | `aor-voice-io-v1` | Output is the transcript. |
-| Agent turn | `aor-claims-followup-v1` | Same as a text turn, with `metadata.channel: "voice"`. |
-| Text to speech | `aor-voice-io-v1` | Input is the exact text spoken. |
-
-The speech calls have their own stable agent id so a transcription is not scored as the claims agent's answer. PRISM "Test your AI" keeps testing `POST /api/chat`, the text endpoint behind the voice.
-
-## Configure
-
-Set `ELEVENLABS_KEY` in `.env.local` and in the Vercel project. `ELEVENLABS_VOICE_ID` is optional. `GET /api/chat` reports `voice_configured`.
-
-```bash
-curl -sN https://<app>/api/voice -F audio=@question.webm
-```
-
-## Status
-
-Built and tested against stand-ins for ElevenLabs and the model (`npm test`, and a browser run of record, transcribe, answer, play). Not yet run with a live ElevenLabs key: do one spoken turn on the deployed site before the pitch, then mark ElevenLabs in the submission.
+The live demo at `/demo` still uses the browser's own speech for voice messages. ElevenLabs is not yet the voice of the live agent, and there is no phone line.

@@ -5,7 +5,7 @@ import { evalRun, type EvalStatus } from "@/lib/evals";
 
 export const metadata: Metadata = {
   title: "Test results",
-  description: "PRISM test results for the agent, before and after each fix.",
+  description: "PRISM test results for the agency quote intake agent, before and after each fix.",
 };
 
 const STATUS: Record<EvalStatus, { label: string; dot: string }> = {
@@ -41,7 +41,7 @@ export default function EvalsPage() {
       <SiteHeader />
       <main className="pb-container pt-20 pb-24 sm:pt-28 sm:pb-36">
         <p className="pb-label rise">Proven reliability</p>
-        <h1 className="pb-h2 rise mt-3 max-w-[18ch]">Where the agent broke, and proof the fix held.</h1>
+        <h1 className="pb-h2 rise mt-3 max-w-[18ch]">Where the intake agent broke, and proof the fix held.</h1>
         <p className="pb-lede rise rise-2 mt-5 max-w-[32em]">
           Results from PRISM &ldquo;Test your AI&rdquo;: the same tests, run before and after each fix, with a trace for every result.
         </p>

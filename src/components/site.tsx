@@ -31,8 +31,8 @@ function HeaderNav({ label }: { label?: string }) {
             {link.label}
           </Link>
         ))}
-        <Link href="/#demo" className="rounded-full bg-[var(--ink)] px-4 py-1.5 text-[13px] font-medium whitespace-nowrap text-white transition-opacity hover:opacity-80">
-          Watch the demo
+        <Link href="/demo" className="rounded-full bg-[var(--ink)] px-4 py-1.5 text-[13px] font-medium whitespace-nowrap text-white transition-opacity hover:opacity-80">
+          Try the live agent
         </Link>
       </div>
     </nav>
@@ -59,10 +59,10 @@ export function SiteFooter() {
     <footer className="mx-auto max-w-[1120px] px-6 text-[13px] text-[var(--ink-3)]">
       <div className="flex flex-col gap-3 border-t border-[var(--rule)] py-8 sm:flex-row sm:items-start sm:justify-between">
         <p className="max-w-[52em]">
-          Agents of Risk is a hackathon prototype. All claim data is synthetic. ClaimCenter screens are illustrative mockups, not Guidewire software.
+          Agents of Risk is a hackathon prototype. All submission data is synthetic. The BoundAI handoff is a mock: no BoundAI API is called, and we are not affiliated with OIP Insurtech.
         </p>
         <div className="flex gap-5">
-          <Link href="/#demo" className="hover:text-[var(--ink)]">
+          <Link href="/demo" className="hover:text-[var(--ink)]">
             Demo
           </Link>
           <Link href="/evals" className="hover:text-[var(--ink)]">

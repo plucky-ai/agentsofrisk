@@ -1,8 +1,6 @@
 import { after, connection } from "next/server";
 import { AGENT_ID, GATEWAY_KEY_ENV, gatewayConfigured, modelId, parseState, runAgent, type AgentEvent, type ChatMessage, type InboundDocument } from "@/lib/agent/agent";
-import { failPayload, replyPayload } from "@/lib/agent/http";
-import { prismConfigured, sendTrace } from "@/lib/agent/prism";
-import { voiceConfigured } from "@/lib/agent/voice";
+import { prismConfigured, sendTrace, traceSteps } from "@/lib/agent/prism";
 
 export const maxDuration = 60;
 
@@ -12,7 +10,7 @@ const MAX_CHARS = 6000;
 /** Health check, used by the demo page to show whether the live agent is wired up. */
 export async function GET() {
   await connection();
-  return Response.json({ ok: true, agent_id: AGENT_ID, model: modelId(), gateway_configured: gatewayConfigured(), prism_configured: prismConfigured(), voice_configured: voiceConfigured() });
+  return Response.json({ ok: true, agent_id: AGENT_ID, model: modelId(), gateway_configured: gatewayConfigured(), prism_configured: prismConfigured() });
 }
 
 function textOf(content: unknown): string {
@@ -37,7 +35,7 @@ function parseBody(body: Record<string, unknown>): { messages: ChatMessage[]; do
 
   const d = body.document as Record<string, unknown> | undefined;
   const document = d && typeof d.text === "string" && d.text.trim() ? { text: d.text, from: typeof d.from === "string" ? d.from.slice(0, 120) : undefined } : undefined;
-  if (document && messages[messages.length - 1]?.role !== "user") messages.push({ role: "user", content: "A new document arrived for this claim. Process it." });
+  if (document && messages[messages.length - 1]?.role !== "user") messages.push({ role: "user", content: "A new document arrived for this submission. Process it." });
 
   if (!messages.length) return { error: 'Send {"question": "..."} or {"messages": [{"role": "user", "content": "..."}]}.' };
   if (messages[messages.length - 1].role !== "user") return { error: "The last message must be from the user." };
@@ -62,8 +60,23 @@ export async function POST(request: Request) {
   const state = body.state === undefined ? undefined : parseState(body.state);
   const source = request.headers.get("x-prism-conversation-id") ? "prism-test" : typeof body.source === "string" ? body.source.slice(0, 40) : "api";
 
-  const respond = (r: Awaited<ReturnType<typeof runAgent>>) => replyPayload(r, sessionId);
-  const fail = (err: unknown) => failPayload(err, sessionId);
+  const respond = (r: Awaited<ReturnType<typeof runAgent>>) => ({
+    reply: r.reply,
+    session_id: sessionId,
+    agent_id: AGENT_ID,
+    model: r.model,
+    guard: r.guard ?? null,
+    usage: r.usage,
+    latency_ms: r.latencyMs,
+    state: r.state,
+    trace: { steps: traceSteps(r), model_calls: r.modelSteps },
+  });
+  const fail = (err: unknown) => {
+    console.error("agent run failed:", err);
+    const raw = err instanceof Error ? err.message : String(err);
+    const detail = /unauthenticated|invalid api key|401/i.test(raw) ? `The AI Gateway rejected the key in ${GATEWAY_KEY_ENV}.` : raw;
+    return { error: `The agent could not complete this request, so nothing was changed. ${detail}`.slice(0, 500), session_id: sessionId };
+  };
 
   if (!(request.headers.get("accept") ?? "").includes("application/x-ndjson")) {
     try {

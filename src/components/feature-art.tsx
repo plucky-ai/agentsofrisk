@@ -4,14 +4,19 @@
  * The photographs are generated, not of real people, vehicles or places.
  *
  * Every one is a fragment of the product, drawn large at the foot of its
- * frame and running off the right: the day-0 checklist, the document checks, the proposed
- * settlement and the list of what the agent may do. They are drawn in HTML
+ * frame and running off the right: the checklist of what is missing, the document checks, the complete
+ * file and the list of what the agent may do. They are drawn in HTML
  * so the text stays sharp, sized in em, and the stage sets its font size
  * from the card's width, so the whole picture scales as one piece.
  *
- * The figures match the synthetic scenario in src/lib/claims/scenario.ts.
+ * The figures match the synthetic scenario in src/lib/submission/scenario.ts.
  * The pictures are hidden from assistive technology behind one description.
  */
+
+import { LOSS_RUN_MAX_AGE_DAYS } from "@/lib/submission/requirements";
+import { FACTS } from "@/lib/submission/scenario";
+
+const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 export type FeatureArtKind = "request" | "verify" | "handoff" | "trust";
 
@@ -43,31 +48,31 @@ function Panel({ head, total, rows }: { head?: string; total?: { figure: string;
 const ART: Record<FeatureArtKind, React.ReactNode> = {
   request: (
     <Panel
-      head="Required on day 0"
+      head="Required for this submission"
       rows={[
-        { name: "Certificate of title", detail: "Tex. Transp. Code §501.0925", value: "Requested by SMS", tone: "top" },
-        { name: "Lien payoff letter", detail: "Carrier total-loss guideline §5", value: "Requested by email" },
-        { name: "Crash report (CR-3)", detail: "Carrier auto guideline §4.2", value: "Records request" },
+        { name: "Loss runs, 5 policy years", detail: "Appetite guide §6, §7", value: "Requested by text", tone: "top" },
+        { name: "Statement of values", detail: "Appetite guide §4, §7", value: "Requested by text" },
+        { name: "Hood suppression report", detail: "Appetite guide §7", value: "Requested by text" },
       ]}
     />
   ),
   verify: (
     <Panel
-      head="Checked against the claim file"
+      head="Checked against the submission"
       rows={[
-        { name: "Certificate of title", detail: "Back side missing", value: "Re-requested", tone: "top" },
-        { name: "Payoff letter", detail: "Lender, account, good-through", value: "Verified", tone: "done" },
-        { name: "Valuation report", detail: "VIN matches the policy", value: "Verified", tone: "done" },
+        { name: "Loss runs", detail: `Valued more than ${LOSS_RUN_MAX_AGE_DAYS} days ago`, value: "Re-requested", tone: "top" },
+        { name: "Statement of values", detail: "Locations add up to the total", value: "Verified", tone: "done" },
+        { name: "Liquor questionnaire", detail: "Business name, signature", value: "Verified", tone: "done" },
       ]}
     />
   ),
   handoff: (
     <Panel
-      total={{ figure: "$24,350", label: "net settlement, proposed" }}
+      total={{ figure: "Complete", label: "every document verified, in appetite" }}
       rows={[
-        { name: "Actual cash value", detail: "Valuation report", value: "$24,850.00" },
-        { name: "Deductible", detail: "Policy", value: "−$500.00" },
-        { name: "To the lender", detail: "Payoff letter", value: "$14,212.40" },
+        { name: "Total insured value", detail: "Statement of values", value: usd(FACTS.statedTiv) },
+        { name: "Prior losses", detail: "Loss runs", value: `${FACTS.statedPriorLosses.count} claims, ${usd(FACTS.statedPriorLosses.totalIncurred)}` },
+        { name: "Liquor share of sales", detail: "Liquor questionnaire", value: `${FACTS.liquorPctStated}%` },
       ]}
     />
   ),
@@ -75,10 +80,10 @@ const ART: Record<FeatureArtKind, React.ReactNode> = {
     <Panel
       head="What the agent may do"
       rows={[
-        { name: "Request documents", detail: "After first contact is approved", value: "Allowed", tone: "done" },
-        { name: "Draft the settlement", detail: "From source documents", value: "Proposes", tone: "done" },
-        { name: "Issue payment", detail: "Any amount, any payee", value: "Adjuster only", tone: "top" },
-        { name: "Interpret coverage", detail: "Or deny a claim", value: "Adjuster only", tone: "top" },
+        { name: "Request documents", detail: "From the market's guide", value: "Allowed", tone: "done" },
+        { name: "Check what arrives", detail: "Against the submission", value: "Allowed", tone: "done" },
+        { name: "Give coverage advice", detail: "Goes to the broker", value: "Licensed staff only", tone: "top" },
+        { name: "Quote, bind or confirm coverage", detail: "Any amount, any account", value: "Licensed staff only", tone: "top" },
       ]}
     />
   ),
@@ -95,8 +100,8 @@ export function FeatureArt({ kind, alt, className = "" }: { kind: FeatureArtKind
 }
 
 // The closing panel's row of documents. The one in the middle is lit.
-const CLOSE_ROW = ["Odometer statement", "Damage photos", "Power of attorney", "Payoff letter", "Certificate of title", "Crash report", "Valuation", "Proof of loss", "Medical records"] as const;
-const CLOSE_LIT = "Certificate of title";
+const CLOSE_ROW = ["Liquor questionnaire", "Hood service report", "ACORD 126", "Statement of values", "Loss runs", "ACORD 125", "Supplemental application", "Inspection report", "Financials"] as const;
+const CLOSE_LIT = "Loss runs";
 
 /**
  * The picture at the foot of the black closing panel: a container port at night, and a row of

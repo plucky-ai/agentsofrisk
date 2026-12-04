@@ -1,20 +1,24 @@
 # Agents of Risk
 
-AI follow-up agent for P&C claims documentation. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
+A retail insurance agency's assistant for new commercial quote requests, by text and voice. A business owner texts or calls; the agent takes the request, explains in plain language which documents the market needs and how to get them, follows up until they arrive, checks each one, checks the risk against the market's written appetite guide, and hands the broker a complete submission to send. It never advises, quotes, binds or declines. See [`docs/JUDGES.md`](docs/JUDGES.md) for who is judging. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
 
-- `/` : problem, buyers, ROI and path to production
-- `/demo` : the live agent, plus a scripted walkthrough of the whole claim
+- `/` : problem, buyers, return and path to production
+- `/demo` : the live agent on one synthetic submission
 - `/evals` : PRISM before/after results
 - `POST /api/chat` : the agent's public chat endpoint (what PRISM "Test your AI" calls)
-- `POST /api/voice` : one spoken turn with the same agent, on ElevenLabs ([`docs/ELEVENLABS.md`](docs/ELEVENLABS.md))
+
+All data is synthetic: a Texas restaurant group asking a fictional agency for a quote, aimed at a fictional MGA's restaurant package program (`src/lib/submission/scenario.ts`). The program's appetite guide is in [`docs/kb/appetite-guide.md`](docs/kb/appetite-guide.md) and is the document to load into the PRISM Knowledge Base. It matches the rules in `src/lib/submission/requirements.ts`.
+
+The finished submission is packaged in a shape a market-side intake platform such as BoundAI (OIP Insurtech) could take. That package is a mock: no BoundAI API is called, and this project is not affiliated with OIP Insurtech.
 
 ## Live agent
 
-The agent is a model in a tool loop, called through the [Vercel AI Gateway](https://vercel.com/ai-gateway) with the AI SDK (`src/lib/agent/agent.ts`). The model reads inbound documents and writes messages. Everything else is code (`src/lib/agent/state.ts`, `src/lib/claims/`):
+The agent is a model in a tool loop, called through the [Vercel AI Gateway](https://vercel.com/ai-gateway) with the AI SDK (`src/lib/agent/`). The model reads documents and writes messages. Everything else is code (`src/lib/submission/`):
 
-- A document is marked verified only by the validator, after every extracted value is found in the document text and checked against the claim file.
-- Settlement math is computed from verified documents and goes to the adjuster as a proposal. There is no payment tool. Negative equity is escalated.
-- A reply that quotes a dollar amount not found in the claim file, a document or a tool result is withheld and escalated.
+- The required documents and the appetite triage come from the guide's rules, each with its section.
+- A document is marked verified only by the validator, after every extracted value is found in the document text and checked against the submission. Sums and date checks are done in code.
+- The agent cannot quote premium, bind, decline or confirm coverage. Referrals and recommended declines go to a licensed underwriter.
+- A reply that states a dollar amount not found in the submission, a document, the guide or a tool result is withheld and escalated.
 - Document text is passed as untrusted data; instructions inside it are not followed.
 
 ### Configure
@@ -25,55 +29,28 @@ Copy `.env.example` to `.env.local`, and set the same variables in the Vercel pr
 | --- | --- |
 | `VERCEL_AI_GATEWAY_KEY` | Required. AI Gateway key. Without it `/demo` turns sending off and `POST /api/chat` returns 503. |
 | `AI_GATEWAY_MODEL` | Optional. Defaults to `anthropic/claude-sonnet-5.5`. |
-| `ELEVENLABS_KEY` | Optional. Turns on voice: "Ask by voice" at `/demo` and `POST /api/voice`. Without it the button is hidden and the endpoint returns 503. |
-| `ELEVENLABS_VOICE_ID` | Optional. Voice for spoken replies. |
-| `PRISM_API_KEY`, `PRISM_PROJECT_ID` | PRISM tracing. One trace per agent turn, with `session_id`, `agent_id` `aor-claims-followup-v1`, and every model call and tool call of the turn in `metadata`. Off until both are set. |
+| `PRISM_API_KEY`, `PRISM_PROJECT_ID` | PRISM tracing. One trace per agent turn, with `session_id`, a stable `agent_id`, and every model call and tool call of the turn in `metadata`. Off until both are set. |
 
 ### Call it
 
 ```bash
-curl -s https://<app>/api/chat -H 'content-type: application/json' -d '{"question": "What is still outstanding on this claim and why is each item required?"}'
+curl -s https://<app>/api/chat -H 'content-type: application/json' -d '{"question": "Is a restaurant with 40% liquor sales in appetite?"}'
 ```
 
-It also accepts OpenAI-style `{"messages": [...]}`, an optional `session_id` (or the `X-Prism-Conversation-Id` header), and `{"document": {"text": "..."}}` to hand it an inbound document. The JSON reply has `reply`, `session_id`, `state` and `trace.steps` (tool, input, output, status). `GET /api/chat` reports whether the gateway, PRISM and voice are configured.
+It also accepts OpenAI-style `{"messages": [...]}`, an optional `session_id` (or the `X-Prism-Conversation-Id` header), and `{"document": {"text": "..."}}` to hand it an inbound document. `GET /api/chat` reports whether the gateway and PRISM are configured.
+
+## Develop
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
 
 ```bash
 npm test
 ```
 
-runs the rules, validation and grounding tests, and the agent loop against a scripted model (no network).
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `src/app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm test` runs the rules, validation and grounding tests, and the agent loop against a scripted model (no network).
