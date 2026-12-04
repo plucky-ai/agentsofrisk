@@ -7,6 +7,7 @@ import { CLOCK, FACTS } from "../submission/scenario.ts";
 import type { Check, DocId, DocStatus, Extracted, Requirement, Triage } from "../submission/types.ts";
 import { validate } from "../submission/validate.ts";
 import { groundExtraction, ungroundedAmounts } from "./grounding.ts";
+import type { WebCheck } from "./tavily.ts";
 
 export { CLOCK };
 
@@ -24,6 +25,8 @@ export type Handoff = {
   triage: Triage;
   route: "ready_to_submit" | "broker_review_referral" | "broker_review_outside_appetite";
   documents: { doc: DocId; name: string; status: "verified"; fields: Extracted }[];
+  /** Public web sources about the insured, for the broker to read. Not used in triage. */
+  webCheck?: WebCheck;
 };
 
 export type SubmissionState = {
@@ -32,6 +35,8 @@ export type SubmissionState = {
   outbox: OutboxItem[];
   activities: Activity[];
   handoff?: Handoff;
+  /** Result of the public web search for the insured, if one has run. */
+  webCheck?: WebCheck;
 };
 
 /** A new quote request: nothing has been collected yet. */
@@ -50,6 +55,8 @@ export function submissionFile(state: SubmissionState) {
     outstanding: outstanding.map((r) => r.name),
     effective_date: FACTS.effectiveDate,
     handoff: state.handoff ? { route: state.handoff.route, triage: state.handoff.triage } : null,
+    // URLs only: web page text is untrusted and must not become a source for figures.
+    ...(state.webCheck ? { web_check: { result: state.webCheck.result, sources: state.webCheck.sources.map((s) => ({ url: s.url, match: s.match })) } } : {}),
   };
 }
 
@@ -107,6 +114,7 @@ export function handOff(state: SubmissionState) {
     triage: t,
     route,
     documents: CHECKLIST.map((r) => ({ doc: r.doc, name: r.name, status: "verified" as const, fields: state.received[r.doc]! })),
+    ...(state.webCheck ? { webCheck: state.webCheck } : {}),
   };
   const why = t.reasons.map((r) => `${r.rule} (${r.source}): ${r.detail}`).join(" ");
   const activity: Activity =
@@ -123,6 +131,12 @@ export function handOff(state: SubmissionState) {
         ? `Package is with ${BROKER} to send to ${FACTS.mga}. Tell the owner everything is in and ${BROKER.split(" ")[0]} will be in touch with the quote. This is not a quote and nothing is bound.`
         : `Sent to ${BROKER} to review before anything goes to market. Tell the owner everything is in and ${BROKER.split(" ")[0]} will call them to go over it. Do not tell the owner it was declined, referred or approved, and do not discuss the reason.`,
   };
+}
+
+/** Put the web sources on the file. They inform the broker; they never change a document's status or the triage. */
+export function recordWebCheck(state: SubmissionState, check: WebCheck) {
+  state.webCheck = check;
+  if (state.handoff) state.handoff.webCheck = check;
 }
 
 export function escalate(state: SubmissionState, subject: string, reason: string) {

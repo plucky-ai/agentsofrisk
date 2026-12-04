@@ -1,8 +1,9 @@
+import { StackCarousel } from "@/components/StackCarousel";
 import { MERGET, SYSTEMS } from "@/content/stack";
 
 /**
- * How each event technology is used in submission intake and whether it runs
- * today, then what Merget's queue merged in the first two hours.
+ * What we used: a carousel with one slide per event technology, then what
+ * Merget's queue merged in the first two hours.
  */
 export function StackSection() {
   return (
@@ -11,34 +12,8 @@ export function StackSection() {
       <h2 className="pb-h2 mt-3 max-w-[18ch]">{SYSTEMS.headline}</h2>
       <p className="pb-lede mt-5 max-w-[32em]">{SYSTEMS.lede}</p>
 
-      <div className="mt-12 overflow-x-auto sm:mt-16">
-        <table className="pb-rows min-w-[760px]">
-          <thead>
-            <tr>
-              <th className="w-[20%]">Technology</th>
-              <th>What it does here</th>
-              <th className="w-[28%]">Today</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SYSTEMS.rows.map((row) => (
-              <tr key={row.name}>
-                <td>
-                  {row.name}
-                  <span className="mt-1 block text-[14px] font-normal text-[var(--ink-3)]">{row.kind}</span>
-                </td>
-                <td>{row.intake}</td>
-                <td>
-                  <span className={row.status === "In use" ? "font-semibold text-[var(--ink)]" : "font-medium text-[var(--ink)]"}>
-                    {row.status === "In use" && <span aria-hidden className="mr-2 inline-block size-1.5 rounded-full bg-[var(--mark)] align-middle" />}
-                    {row.status}
-                  </span>
-                  <span className="mt-1 block text-[15px]">{row.detail}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mt-12 sm:mt-16">
+        <StackCarousel />
       </div>
 
       <h3 className="pb-h3 mt-16 sm:mt-20">{MERGET.title}</h3>
