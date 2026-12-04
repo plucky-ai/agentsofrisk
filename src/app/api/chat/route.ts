@@ -1,6 +1,6 @@
 import { after, connection } from "next/server";
 import { AGENT_ID, GATEWAY_KEY_ENV, SEED_MODEL, gatewayConfigured, modelId, parseState, runAgent, type AgentEvent, type ChatMessage, type InboundDocument } from "@/lib/agent/agent";
-import { prismConfigured, sendTrace, traceSteps } from "@/lib/agent/prism";
+import { prismConfigured, sendFailure, sendTrace, traceSteps } from "@/lib/agent/prism";
 import { tavilyConfigured } from "@/lib/agent/tavily";
 import { voiceConfigured } from "@/lib/voice/elevenlabs";
 
@@ -91,6 +91,10 @@ export async function POST(request: Request) {
     return { error: `The agent could not complete this request, so nothing was changed. ${detail}`.slice(0, 500), session_id: sessionId };
   };
 
+  const started = Date.now();
+  const traceFailure = (err: unknown, model: string, extra: Record<string, unknown> = {}) =>
+    sendFailure(sessionId, { model, messages: parsed.messages, error: err instanceof Error ? err.message : String(err), ms: Date.now() - started }, { source, ...extra });
+
   if (!(request.headers.get("accept") ?? "").includes("application/x-ndjson")) {
     try {
       if (source === "seed") {
@@ -102,6 +106,8 @@ export async function POST(request: Request) {
       after(() => sendTrace(sessionId, r, { source }));
       return Response.json(respond(r));
     } catch (err) {
+      if (source === "seed") return Response.json({ ...fail(err), traced: await traceFailure(err, SEED_MODEL, seedLabels(body.seed)) }, { status: 502 });
+      after(() => traceFailure(err, modelId()));
       return Response.json(fail(err), { status: 502 });
     }
   }
@@ -117,7 +123,7 @@ export async function POST(request: Request) {
         const traced = await sendTrace(sessionId, r, { source });
         send({ type: "done", ...respond(r), traced });
       } catch (err) {
-        send({ type: "error", ...fail(err) });
+        send({ type: "error", ...fail(err), traced: await traceFailure(err, modelId()) });
       }
       controller.close();
     },

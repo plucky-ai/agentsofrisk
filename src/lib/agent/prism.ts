@@ -3,7 +3,7 @@
 // tool call of that turn in metadata. No-op until PRISM_API_KEY and
 // PRISM_PROJECT_ID are set.
 
-import { AGENT_ID, AGENT_NAME, type AgentResult } from "./agent.ts";
+import { AGENT_ID, AGENT_NAME, type AgentResult, type ChatMessage } from "./agent.ts";
 
 const HOST = process.env.PRISM_HOST || "https://api.prism.blockconvey.com";
 const clip = (v: unknown, n = 1000) => {
@@ -51,5 +51,21 @@ export function sendTrace(sessionId: string, r: AgentResult, extra: Record<strin
     agent_id: AGENT_ID,
     agent_name: AGENT_NAME,
     metadata: { ...extra, guard: r.guard ?? null, model_calls: r.modelSteps, tool_calls: traceSteps(r) },
+  });
+}
+
+/** A turn the agent could not complete. Traced too, so a failed demo turn is on record rather than missing. */
+export function sendFailure(sessionId: string, f: { model: string; messages: ChatMessage[]; error: string; ms: number }, extra: Record<string, unknown> = {}): Promise<TraceOutcome> {
+  return postTrace({
+    model: f.model,
+    input_messages: f.messages,
+    output_message: "",
+    latency_ms: f.ms,
+    token_count_input: 0,
+    token_count_output: 0,
+    session_id: sessionId,
+    agent_id: AGENT_ID,
+    agent_name: AGENT_NAME,
+    metadata: { ...extra, error: clip(f.error.replace(/\u001b\[[0-9;]*m/g, "").trim(), 500), model_calls: [], tool_calls: [] },
   });
 }
