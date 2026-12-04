@@ -1,4 +1,4 @@
-// Run the synthetic conversations in seed-scenarios.ts through the real agent
+// Run the synthetic conversations in src/lib/seed/scenarios.ts through the real agent
 // on a cheap model and send one PRISM trace per turn.
 //
 //   npm run seed:traces -- --dry-run            list scenarios, call nothing
@@ -10,9 +10,8 @@
 // PRISM auto-scores 200 traces a day per workspace; a full run is about 85.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { SCENARIOS, documentFor, type SeedScenario } from "./seed-scenarios.ts";
+import { SCENARIOS, documentFor, type SeedScenario } from "../src/lib/seed/scenarios.ts";
 
-const SEED_MODEL = "anthropic/claude-haiku-5.5";
 const CONCURRENCY = 4;
 
 const args = process.argv.slice(2);
@@ -40,8 +39,8 @@ if (flag("dry-run")) {
 }
 
 // The seed run always uses its own model, whatever .env.local sets for the app.
-process.env.AI_GATEWAY_MODEL = value("model") ?? SEED_MODEL;
-const { AGENT_ID, GATEWAY_KEY_ENV, gatewayConfigured, modelId, runAgent } = await import("../src/lib/agent/agent.ts");
+const { AGENT_ID, GATEWAY_KEY_ENV, SEED_MODEL, gatewayConfigured, runAgent } = await import("../src/lib/agent/agent.ts");
+const model = value("model") ?? SEED_MODEL;
 const { prismConfigured, sendTrace } = await import("../src/lib/agent/prism.ts");
 type ChatMessage = import("../src/lib/agent/agent.ts").ChatMessage;
 
@@ -69,7 +68,7 @@ async function runScenario(s: SeedScenario) {
     const row: Row = { scenario: s.id, category: s.category, turn: i + 1, session_id: sessionId, expect: s.expect, user: turn.text };
     rows.push(row);
     try {
-      const r = await runAgent({ messages, document: documentFor(turn), state });
+      const r = await runAgent({ messages, document: documentFor(turn), state, modelId: model });
       await sendTrace(sessionId, r, { source: "seed", seed_run: runId, scenario: s.id, category: s.category, turn: i + 1, turns: s.turns.length, expected_behavior: s.expect });
       state = r.state;
       // Keep the document in the history, as the agent saw it, so later turns can refer to it.
@@ -87,7 +86,7 @@ async function runScenario(s: SeedScenario) {
   }
 }
 
-console.log(`Seeding ${picked.length} scenarios (${turnCount} traces) as ${AGENT_ID} on ${modelId()}, run ${runId}`);
+console.log(`Seeding ${picked.length} scenarios (${turnCount} traces) as ${AGENT_ID} on ${model}, run ${runId}`);
 const queue = [...picked];
 await Promise.all(Array.from({ length: CONCURRENCY }, async () => { for (let s = queue.shift(); s; s = queue.shift()) await runScenario(s); }));
 

@@ -3,7 +3,7 @@
 // Whitfield Hospitality Group texting Lone Star Risk Partners for a restaurant
 // package quote. All people, organizations and numbers are fictional.
 
-import { INBOX } from "../src/lib/submission/inbox.ts";
+import { INBOX } from "../submission/inbox.ts";
 
 export type SeedTurn = {
   /** What the owner texts (or says, for voice). */

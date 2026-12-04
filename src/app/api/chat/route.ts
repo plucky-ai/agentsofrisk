@@ -1,5 +1,5 @@
 import { after, connection } from "next/server";
-import { AGENT_ID, GATEWAY_KEY_ENV, gatewayConfigured, modelId, parseState, runAgent, type AgentEvent, type ChatMessage, type InboundDocument } from "@/lib/agent/agent";
+import { AGENT_ID, GATEWAY_KEY_ENV, SEED_MODEL, gatewayConfigured, modelId, parseState, runAgent, type AgentEvent, type ChatMessage, type InboundDocument } from "@/lib/agent/agent";
 import { prismConfigured, sendTrace, traceSteps } from "@/lib/agent/prism";
 
 export const maxDuration = 60;
@@ -43,6 +43,17 @@ function parseBody(body: Record<string, unknown>): { messages: ChatMessage[]; do
   return { messages: messages.slice(-MAX_MESSAGES), document };
 }
 
+/**
+ * Labels for a seed turn sent by the /seed page, copied into the PRISM trace.
+ * A seed turn always runs on SEED_MODEL: the request cannot choose a model.
+ */
+function seedLabels(raw: unknown) {
+  const s = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : undefined);
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+  return { seed_run: str(s.run, 40), scenario: str(s.scenario, 80), category: str(s.category, 40), turn: num(s.turn), turns: num(s.turns), expected_behavior: str(s.expected_behavior, 400) };
+}
+
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try {
@@ -80,6 +91,11 @@ export async function POST(request: Request) {
 
   if (!(request.headers.get("accept") ?? "").includes("application/x-ndjson")) {
     try {
+      if (source === "seed") {
+        // Seed turns wait for PRISM so the page can show whether each trace landed.
+        const r = await runAgent({ ...parsed, state, modelId: SEED_MODEL });
+        return Response.json({ ...respond(r), traced: await sendTrace(sessionId, r, { source, ...seedLabels(body.seed) }) });
+      }
       const r = await runAgent({ ...parsed, state });
       after(() => sendTrace(sessionId, r, { source }));
       return Response.json(respond(r));
