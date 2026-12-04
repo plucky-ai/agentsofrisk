@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# seed run output (npm run seed:traces)
+/.seed-traces/
+
 # vercel
 .vercel
 

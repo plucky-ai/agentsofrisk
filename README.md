@@ -5,6 +5,7 @@ A retail insurance agency's assistant for new commercial quote requests, by text
 - `/` : problem, buyers, return and path to production
 - `/demo` : the live agent on one synthetic submission
 - `/evals` : PRISM before/after results
+- `/seed` : runs 49 synthetic conversations through the live agent on Haiku and sends one PRISM trace per turn (`npm run seed:traces` does the same from a terminal)
 - `POST /api/chat` : the agent's public chat endpoint (what PRISM "Test your AI" calls)
 
 All data is synthetic: a Texas restaurant group asking a fictional agency for a quote, aimed at a fictional MGA's restaurant package program (`src/lib/submission/scenario.ts`). The program's appetite guide is in [`docs/kb/appetite-guide.md`](docs/kb/appetite-guide.md) and is the document to load into the PRISM Knowledge Base. It matches the rules in `src/lib/submission/requirements.ts`.

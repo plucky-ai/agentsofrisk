@@ -16,6 +16,8 @@ import { applyExtraction, escalate, handOff, initialState, requestFromBroker, su
 export const AGENT_ID = "aor-submission-intake-v1";
 export const AGENT_NAME = "Agents of Risk: submission intake";
 export const DEFAULT_MODEL = "anthropic/claude-sonnet-5.5";
+/** Cheap model for seed runs (scripts/seed-traces.ts and the /seed page). */
+export const SEED_MODEL = "anthropic/claude-haiku-5.5";
 export const GATEWAY_KEY_ENV = "VERCEL_AI_GATEWAY_KEY";
 
 export const modelId = () => process.env.AI_GATEWAY_MODEL || DEFAULT_MODEL;
@@ -173,6 +175,8 @@ export async function runAgent(opts: {
   onEvent?: (e: AgentEvent) => void;
   /** Injected in tests; defaults to the AI Gateway model. */
   model?: LanguageModel;
+  /** AI Gateway model id to use instead of the configured one. Only set by server code, never from request input. */
+  modelId?: string;
 }): Promise<AgentResult> {
   const started = Date.now();
   const state: SubmissionState = structuredClone(opts.state ?? initialState());
@@ -253,7 +257,8 @@ export async function runAgent(opts: {
     }),
   };
 
-  const model = opts.model ?? createGateway({ apiKey: process.env[GATEWAY_KEY_ENV] })(modelId());
+  const gatewayModel = opts.modelId ?? modelId();
+  const model = opts.model ?? createGateway({ apiKey: process.env[GATEWAY_KEY_ENV] })(gatewayModel);
   let stepStarted = Date.now();
   const result = await generateText({
     model,
@@ -301,7 +306,7 @@ export async function runAgent(opts: {
     modelSteps,
     usage: { inputTokens: modelSteps.reduce((n, s) => n + s.inputTokens, 0), outputTokens: modelSteps.reduce((n, s) => n + s.outputTokens, 0) },
     latencyMs: Date.now() - started,
-    model: opts.model ? "test-model" : modelId(),
+    model: opts.model ? "test-model" : gatewayModel,
     guard,
     input: messages,
   };

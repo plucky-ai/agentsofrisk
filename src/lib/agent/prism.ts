@@ -18,9 +18,11 @@ export function traceSteps(r: Pick<AgentResult, "steps">) {
   return r.steps.slice(0, 25).map((s) => ({ tool: s.tool, input: clip(s.input), output: clip(s.output), status: s.status }));
 }
 
-/** Never throws: tracing must not break the agent. */
-export async function sendTrace(sessionId: string, r: AgentResult, extra: Record<string, unknown> = {}): Promise<void> {
-  if (!prismConfigured()) return;
+export type TraceOutcome = "sent" | "off" | "failed";
+
+/** Never throws: tracing must not break the agent. Says whether PRISM accepted the trace. */
+export async function sendTrace(sessionId: string, r: AgentResult, extra: Record<string, unknown> = {}): Promise<TraceOutcome> {
+  if (!prismConfigured()) return "off";
   try {
     const res = await fetch(`${HOST}/api/traces`, {
       method: "POST",
@@ -41,7 +43,9 @@ export async function sendTrace(sessionId: string, r: AgentResult, extra: Record
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) console.warn(`PRISM trace rejected: ${res.status}`);
+    return res.ok ? "sent" : "failed";
   } catch (err) {
     console.warn("PRISM trace failed:", err instanceof Error ? err.message : err);
+    return "failed";
   }
 }

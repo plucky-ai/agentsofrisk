@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { evalRun, type EvalStatus } from "@/lib/evals";
@@ -52,6 +53,12 @@ export default function EvalsPage() {
             <code className="font-mono text-[13px]">src/lib/evals.ts</code>.
           </p>
         )}
+
+        <p className="pb-small rise rise-2 mt-6">
+          <Link className="pb-link" href="/seed">
+            Run the test conversations and send them to PRISM <span aria-hidden="true">→</span>
+          </Link>
+        </p>
 
         <section className="rise rise-3 mt-12 grid gap-5 sm:mt-16 sm:grid-cols-2">
           {(["before", "after"] as const).map((side) => (
