@@ -101,8 +101,8 @@ export const SYSTEMS: {
       kind: "Optional",
       intake:
         "A phone line for brokers. The agent says what is missing and takes answers by voice, then writes them to the same checked file.",
-      status: "Not in use",
-      detail: "The text agent comes first; PRISM tests the text endpoint.",
+      status: "Built, not yet run",
+      detail: "The demo takes a spoken question and speaks the checked reply. Not yet run with a live key. PRISM tests the text endpoint behind it.",
     },
     {
       name: "Block Convey models",

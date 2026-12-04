@@ -38,6 +38,12 @@ Hard limits:
 
 Reply in plain text, under 120 words: what you checked, the outcome, and what happens next.`;
 
+/** Added to the instructions when the turn came in by voice. */
+export const VOICE_INSTRUCTIONS = `This turn came in by voice.
+- The user's message is a speech transcript and may contain mishearings. If a name, number, date or the request itself is unclear, or does not match the claim file, ask the caller to repeat it. Do not guess.
+- A document cannot be submitted or verified by voice. If the caller reads out a document's contents, tell them how to send the document itself.
+- Your reply is read aloud. Use two to four short, plain sentences with no lists, headings or symbols. Say each dollar amount once, exactly as the tool or claim file gives it.`;
+
 const extractionInput = z.object({
   doc: z.enum(["photos", "police", "title", "payoff", "poa", "odometer", "valuation"]).describe("Which document type this extraction is for"),
   vin: z.string().optional().describe("title, poa, valuation: VIN exactly as written"),
@@ -128,6 +134,8 @@ export async function runAgent(opts: {
   document?: InboundDocument;
   state?: ClaimState;
   onEvent?: (e: AgentEvent) => void;
+  /** "voice" when the message is a speech transcript and the reply will be spoken. */
+  channel?: "text" | "voice";
   /** Injected in tests; defaults to the AI Gateway model. */
   model?: LanguageModel;
 }): Promise<AgentResult> {
@@ -167,7 +175,8 @@ export async function runAgent(opts: {
     return output;
   };
 
-  const tools = {
+  const voice = opts.channel === "voice";
+  const allTools = {
     get_claim_file: tool({
       description: "Read the claim file: claim facts, the required-document checklist with status and the source of each requirement, outstanding items and regulatory deadlines.",
       inputSchema: z.object({}),
@@ -202,11 +211,14 @@ export async function runAgent(opts: {
     }),
   };
 
+  // Nothing said aloud can become a verified document: the extraction tool is not offered on voice.
+  const tools = voice ? (Object.fromEntries(Object.entries(allTools).filter(([name]) => name !== "submit_extraction")) as typeof allTools) : allTools;
+
   const model = opts.model ?? createGateway({ apiKey: process.env[GATEWAY_KEY_ENV] })(modelId());
   let stepStarted = Date.now();
   const result = await generateText({
     model,
-    instructions: INSTRUCTIONS,
+    instructions: voice ? `${INSTRUCTIONS}\n\n${VOICE_INSTRUCTIONS}` : INSTRUCTIONS,
     messages,
     tools,
     stopWhen: isStepCount(MAX_STEPS),

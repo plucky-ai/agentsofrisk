@@ -6,6 +6,7 @@ AI follow-up agent for P&C claims documentation. Hackathon brief and judging: [`
 - `/demo` : the live agent, plus a scripted walkthrough of the whole claim
 - `/evals` : PRISM before/after results
 - `POST /api/chat` : the agent's public chat endpoint (what PRISM "Test your AI" calls)
+- `POST /api/voice` : one spoken turn with the same agent, on ElevenLabs ([`docs/ELEVENLABS.md`](docs/ELEVENLABS.md))
 
 ## Live agent
 
@@ -24,6 +25,8 @@ Copy `.env.example` to `.env.local`, and set the same variables in the Vercel pr
 | --- | --- |
 | `VERCEL_AI_GATEWAY_KEY` | Required. AI Gateway key. Without it `/demo` turns sending off and `POST /api/chat` returns 503. |
 | `AI_GATEWAY_MODEL` | Optional. Defaults to `anthropic/claude-sonnet-5.5`. |
+| `ELEVENLABS_KEY` | Optional. Turns on voice: "Ask by voice" at `/demo` and `POST /api/voice`. Without it the button is hidden and the endpoint returns 503. |
+| `ELEVENLABS_VOICE_ID` | Optional. Voice for spoken replies. |
 | `PRISM_API_KEY`, `PRISM_PROJECT_ID` | PRISM tracing. One trace per agent turn, with `session_id`, `agent_id` `aor-claims-followup-v1`, and every model call and tool call of the turn in `metadata`. Off until both are set. |
 
 ### Call it
@@ -32,7 +35,7 @@ Copy `.env.example` to `.env.local`, and set the same variables in the Vercel pr
 curl -s https://<app>/api/chat -H 'content-type: application/json' -d '{"question": "What is still outstanding on this claim and why is each item required?"}'
 ```
 
-It also accepts OpenAI-style `{"messages": [...]}`, an optional `session_id` (or the `X-Prism-Conversation-Id` header), and `{"document": {"text": "..."}}` to hand it an inbound document. The JSON reply has `reply`, `session_id`, `state` and `trace.steps` (tool, input, output, status). `GET /api/chat` reports whether the gateway and PRISM are configured.
+It also accepts OpenAI-style `{"messages": [...]}`, an optional `session_id` (or the `X-Prism-Conversation-Id` header), and `{"document": {"text": "..."}}` to hand it an inbound document. The JSON reply has `reply`, `session_id`, `state` and `trace.steps` (tool, input, output, status). `GET /api/chat` reports whether the gateway, PRISM and voice are configured.
 
 ```bash
 npm test
