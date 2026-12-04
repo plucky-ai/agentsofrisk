@@ -29,7 +29,7 @@ export const HOME = {
 export const DEMO = {
   label: "Live demo",
   headline: "You own a restaurant group. Text your insurance agency.",
-  body: `The real agent, not a recording. You are ${FACTS.insured.contact}, texting ${FACTS.broker.agency} for a quote.`,
+  body: `The real agent, not a recording. You are ${FACTS.insured.contact}, texting ${FACTS.broker.agency} for a quote. Flip the phone to Talk to speak with it instead.`,
   note: "All data is synthetic.",
 } as const;
 
