@@ -54,7 +54,7 @@ export default function Home() {
           <div className="mt-10 grid gap-5 sm:mt-12 md:grid-cols-2">
             {CASE.criteria.map((item: Criterion) => (
               <div key={item.label} className="pb-card">
-                <Image src={item.image} alt="" width={1344} height={768} sizes="(min-width: 768px) 536px, 100vw" className="aspect-[2/1] w-full object-cover" />
+                <Image src={item.image} alt="" width={1600} height={900} sizes="(min-width: 768px) 536px, 100vw" className="aspect-[2/1] w-full object-cover" />
                 <div className="flex grow flex-col p-7 sm:p-9">
                   <p className="pb-label">{item.label}</p>
                   <h3 className="pb-h3 mt-2">{item.title}</h3>

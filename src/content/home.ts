@@ -44,7 +44,7 @@ export type Criterion = {
   label: string;
   /** The answer, in one line. */
   title: string;
-  /** A decorative still life at the top of the card, generated with Sogni. In public/home/case. */
+  /** A decorative photograph at the top of the card, generated with Sogni. In public/home/case. */
   image: string;
   points: readonly string[];
   link?: { href: string; label: string };
