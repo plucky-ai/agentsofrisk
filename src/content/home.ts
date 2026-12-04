@@ -33,6 +33,13 @@ export const DEMO = {
   note: "All data is synthetic. The checklist, document checks and appetite check are computed by code, not by the model. Attach the loss runs with a fire the owner did not mention to watch the agent hand the file to the broker instead of passing it as clean.",
 } as const;
 
+/** The recorded test call under the demo card. The conversation itself is in sample-call.json. */
+export const LISTEN = {
+  label: "Hear it",
+  headline: "A busy owner calls. Listen to what the agent says.",
+  body: `Three voice messages from Dana, and the agent’s answer to each. It checks what she told it, explains a loss run in plain words, and when she asks what it will cost, it says only ${FACTS.broker.producer.split(" ")[0]} can answer that and asks for a call.`,
+} as const;
+
 export type Criterion = {
   /** The judging criterion this answers, in the brief's own words. */
   label: string;

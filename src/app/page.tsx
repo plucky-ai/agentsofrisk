@@ -1,9 +1,10 @@
 import Link from "next/link";
 
 import { LiveAgent } from "@/components/demo/LiveAgent";
+import { SampleCall } from "@/components/SampleCall";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { StackSection } from "@/components/StackSection";
-import { DEMO, GTM, HOME, type Criterion } from "@/content/home";
+import { DEMO, GTM, HOME, LISTEN, type Criterion } from "@/content/home";
 
 const SECTION = "pb-container scroll-mt-24 pt-24 sm:pt-36";
 
@@ -31,6 +32,14 @@ export default function Home() {
           <p className="pb-lede mt-5 max-w-[36em]">{DEMO.body}</p>
           <div className="mt-10 text-slate-900 sm:mt-12">
             <LiveAgent />
+          </div>
+          <div id="listen" className="mt-16 scroll-mt-24 sm:mt-20">
+            <p className="pb-label">{LISTEN.label}</p>
+            <h3 className="pb-h3 mt-3 max-w-[20ch]">{LISTEN.headline}</h3>
+            <p className="pb-body mt-5 max-w-[38em]">{LISTEN.body}</p>
+            <div className="mt-10 sm:mt-12">
+              <SampleCall />
+            </div>
           </div>
           <p className="pb-small mt-6 max-w-[52em]">{DEMO.note}</p>
         </section>
