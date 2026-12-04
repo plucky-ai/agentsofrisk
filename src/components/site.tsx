@@ -1,13 +1,14 @@
 import Link from "next/link";
 
+import { Orb } from "@/components/orb";
 import { PopDownBar } from "@/components/pop-down-bar";
 
-/** The wordmark, with one orange dot. */
+/** The orb and the wordmark. */
 export function Logo() {
   return (
-    <span className="inline-flex items-start gap-[3px] text-[20px] leading-[1.2] font-semibold tracking-[-0.035em] text-[var(--ink)]">
+    <span className="inline-flex items-center gap-2 text-[20px] leading-[1.2] font-semibold tracking-[-0.035em] text-[var(--ink)]">
+      <Orb className="size-[22px] shrink-0" />
       Chaser
-      <span aria-hidden className="mt-1 size-1.5 shrink-0 rounded-full bg-[var(--mark)]" />
     </span>
   );
 }
