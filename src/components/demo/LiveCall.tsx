@@ -88,6 +88,7 @@ async function errorOf(res: Response): Promise<string> {
 export function LiveCall({
   ref,
   onRecording,
+  onDead,
   off,
   busy,
   ask,
@@ -98,6 +99,8 @@ export function LiveCall({
   ref?: Ref<CallHandle>;
   /** Play the recorded call instead. */
   onRecording: () => void;
+  /** Live voice or the agent failed mid-call: the call has ended, and the recording is the backup. */
+  onDead: (why: string) => void;
   /** True when the agent cannot take a message right now. */
   off: boolean;
   busy: boolean;
@@ -157,9 +160,7 @@ export function LiveCall({
       await audio.play();
     } catch (err) {
       if (seq.current !== turn) return;
-      setNote(`The reply could not be read aloud, so it is written below. ${err instanceof Error ? err.message : ""}`.trim());
-      // Do not start listening over a failed voice: let the owner read first.
-      setPhase(onCall.current ? "paused" : "idle");
+      dead(`The agent's reply could not be read aloud. ${err instanceof Error ? err.message : ""}`.trim());
     }
   }
 
@@ -171,7 +172,7 @@ export function LiveCall({
     setPhase("thinking");
     const reply = await ask(text, voiceContent(text));
     if (seq.current !== turn) return;
-    if (!reply) return setPhase(onCall.current ? "paused" : "idle");
+    if (!reply) return dead("The agent did not answer.");
     await speak(reply, turn);
   }
 
@@ -194,8 +195,7 @@ export function LiveCall({
       await say(text);
     } catch (err) {
       if (seq.current !== turn) return;
-      setNote(err instanceof Error ? err.message : String(err));
-      setPhase("paused");
+      dead(err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -256,6 +256,12 @@ export function LiveCall({
     mic.current = null;
     player.current?.pause();
     setPhase("idle");
+  }
+
+  /** A live step failed. End the call and fall back to the recording, saying why. */
+  function dead(why: string) {
+    endCall();
+    onDead(why);
   }
 
   /** The orb is the one control on a call: start, send now, interrupt, or speak again. */

@@ -57,6 +57,8 @@ export function LiveAgent() {
   const [resets, setResets] = useState(0);
   /** Which call the orb is on, once one of its two buttons has been tapped. */
   const [picked, setPicked] = useState<TalkSide | null>(null);
+  /** Why a live call failed and the recording took over, if it did. */
+  const [backup, setBackup] = useState<string | null>(null);
   const [tab, setTab] = useState<DebugTab>("steps");
   const session = useRef<string | null>(null);
   const liveCall = useRef<CallHandle>(null);
@@ -145,6 +147,7 @@ export function LiveAgent() {
     // A new key remounts the recorded call, which stops its audio.
     setResets((n) => n + 1);
     setPicked(null);
+    setBackup(null);
   }
 
   const attach = (d: InboundDoc) => send("attachment", d.label, `Here is a photo of a document: "${d.label}".`, { text: d.text, from: d.from });
@@ -398,6 +401,12 @@ export function LiveAgent() {
                 key={resets}
                 ref={liveCall}
                 onRecording={() => {
+                  setBackup(null);
+                  setPicked("recording");
+                  recordedCall.current?.start();
+                }}
+                onDead={(why) => {
+                  setBackup(why);
                   setPicked("recording");
                   recordedCall.current?.start();
                 }}
@@ -413,7 +422,9 @@ export function LiveAgent() {
                 key={resets}
                 ref={recordedCall}
                 live={!health?.voice_configured ? "Live voice is off: ELEVENLABS_KEY is not set on the server." : !live ? "Live voice needs the agent, which is not connected." : busy ? "The agent is answering a text." : null}
+                backup={backup}
                 onLive={() => {
+                  setBackup(null);
                   setClip(null);
                   setPicked("live");
                   liveCall.current?.start();

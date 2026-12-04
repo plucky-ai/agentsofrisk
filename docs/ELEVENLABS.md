@@ -25,7 +25,9 @@ Each speech step sends its own PRISM trace in the conversation's `session_id`, u
 
 ### When it fails
 
-- No key, a rejected key or an ElevenLabs error: the phone shows which step failed. A failed transcription sends nothing to the agent. A failed read-aloud leaves the written reply on screen and waits for a tap instead of listening again.
+- No key on the server: the microphone button is off and says why. The recorded call still plays.
+- A live step fails during a call (ElevenLabs rejects the key, runs out of quota or errors on speech to text or text to speech, or the agent does not answer): the call ends and the recorded call starts playing as the backup. A line under the orb says the live call stopped, which step failed, and that what is playing is a recording. A failed transcription sends nothing to the agent. Nothing recorded is ever presented as live. The microphone button starts a new live call.
+- The six recorded clips are fetched into memory when the page loads, so the backup still plays if the network drops afterwards.
 - Nothing heard for 10 seconds, or a transcript with no words: nothing is sent.
 - Limits: a recording up to 4 MB (messages stop at 45 seconds), spoken text up to 2,500 characters.
 

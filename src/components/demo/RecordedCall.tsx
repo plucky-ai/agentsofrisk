@@ -42,13 +42,48 @@ const DATE = new Date(call.recordedAt).toLocaleDateString("en-US", { year: "nume
  * being said appear under it. Its microphone button hands over to the live call.
  * `onPlaying` is told which clip is playing, or null.
  */
-export function RecordedCall({ ref, live, onLive, onPlaying }: { /** Lets the live call's play button start the recording in the same tap. */ ref?: Ref<CallHandle>; /** Why a live call cannot start, or null when it can. */ live: string | null; onLive: () => void; onPlaying?: (clip: number | null) => void }) {
+export function RecordedCall({
+  ref,
+  live,
+  backup,
+  onLive,
+  onPlaying,
+}: {
+  /** Lets the live call's play button start the recording in the same tap. */
+  ref?: Ref<CallHandle>;
+  /** Why a live call cannot start, or null when it can. */
+  live: string | null;
+  /** Why a live call failed and this recording took over, or null when it was chosen. */
+  backup?: string | null;
+  onLive: () => void;
+  onPlaying?: (clip: number | null) => void;
+}) {
   /** Index into CLIPS of the clip that is playing. */
   const [playing, setPlaying] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
 
-  useEffect(() => () => player.current?.pause(), []);
+  /** The clips held in memory once fetched, so the backup still plays if the network drops after the page has loaded. */
+  const held = useRef<(string | undefined)[]>([]);
+
+  useEffect(() => {
+    let gone = false;
+    const urls = held.current;
+    CLIPS.forEach((c, i) => {
+      fetch(c.src)
+        .then((r) => (r.ok ? r.blob() : Promise.reject()))
+        .then((b) => {
+          if (!gone) urls[i] = URL.createObjectURL(b);
+        })
+        .catch(() => {});
+    });
+    return () => {
+      gone = true;
+      player.current?.pause();
+      urls.forEach((u) => u && URL.revokeObjectURL(u));
+      urls.length = 0;
+    };
+  }, []);
 
   function stop() {
     player.current?.pause();
@@ -59,7 +94,7 @@ export function RecordedCall({ ref, live, onLive, onPlaying }: { /** Lets the li
   function start(index: number) {
     const audio = (player.current ??= new Audio());
     audio.onended = () => (index + 1 < CLIPS.length ? start(index + 1) : stop());
-    audio.src = CLIPS[index].src;
+    audio.src = held.current[index] ?? CLIPS[index].src;
     setFailed(false);
     audio.play().catch((err) => {
       // Starting another clip interrupts this one. That is not a failure.
@@ -74,7 +109,7 @@ export function RecordedCall({ ref, live, onLive, onPlaying }: { /** Lets the li
   useImperativeHandle(ref, () => ({ start: () => start(0) }));
 
   const now = playing === null ? null : CLIPS[playing];
-  const status = failed ? "This browser could not play the recording." : !now ? "Play a recorded call, or try it live" : now.agent ? "The assistant is speaking. Tap to stop." : "Dana is speaking. Tap to stop.";
+  const status = failed ? "This browser could not play the recording. Tap play to try again." : !now ? "Play a recorded call, or try it live" : now.agent ? "The assistant is speaking. Tap to stop." : "Dana is speaking. Tap to stop.";
 
   return (
     <div className="flex flex-col items-center text-center">
@@ -93,6 +128,11 @@ export function RecordedCall({ ref, live, onLive, onPlaying }: { /** Lets the li
         {status}
       </div>
       <div className="mt-1 text-[11px] text-slate-500">{now ? "A recording. Both voices are ElevenLabs." : (live ?? "▶ plays a recording. 🎙 is a live call. Both voices are ElevenLabs.")}</div>
+      {backup && (
+        <div role="status" className="mt-3 max-w-sm text-[11px] leading-relaxed text-rose-700">
+          The live call stopped: {/[.!?]$/.test(backup) ? backup : `${backup}.`} This is the recorded call instead.
+        </div>
+      )}
       {now && (
         <div className="mt-4 max-w-sm text-left text-[12px] leading-snug whitespace-pre-line text-slate-900">
           <span className="font-semibold">{now.name}:</span> {now.text}
