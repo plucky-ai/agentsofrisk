@@ -35,11 +35,11 @@ const TOTAL = CLIPS.reduce((n, c) => n + c.secs, 0);
 const DATE = new Date(call.recordedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
 /**
- * The Listen side of the demo phone: a recorded call between the owner and the
- * agent, read aloud by ElevenLabs. The orb plays the whole call; each message
- * can also be played on its own.
+ * The Talk phone of the demo: a recorded call between the owner and the agent,
+ * read aloud by ElevenLabs. The orb plays the whole call; each message can also
+ * be played on its own. `onPlaying` is told which clip is playing, or null.
  */
-export function RecordedCall() {
+export function RecordedCall({ onPlaying }: { onPlaying?: (clip: number | null) => void }) {
   /** Index into CLIPS of the clip that is playing. */
   const [playing, setPlaying] = useState<number | null>(null);
   /** True while playing the whole call, so each clip starts the next. */
@@ -56,6 +56,7 @@ export function RecordedCall() {
 
   function stop() {
     player.current?.pause();
+    onPlaying?.(null);
     setPlaying(null);
     setWhole(false);
   }
@@ -71,6 +72,7 @@ export function RecordedCall() {
       setFailed(true);
       stop();
     });
+    onPlaying?.(index);
     setPlaying(index);
     setWhole(continueAfter);
   }
@@ -121,5 +123,39 @@ export function RecordedCall() {
         </li>
       </ol>
     </div>
+  );
+}
+
+/**
+ * The debug view of the recorded call: what the agent did on each turn when the
+ * recording was made. `playing` is the index of the clip being heard, if any.
+ */
+export function CallSteps({ playing }: { playing: number | null }) {
+  return (
+    <>
+      <div className="text-slate-500">
+        Recorded {DATE} · {call.model} · agent {call.agentId} · session {call.sessionId}. These are the steps the live agent took then.
+      </div>
+      {call.turns.map((t, i) => {
+        const active = playing !== null && playing >> 1 === i;
+        return (
+          <div key={t.ownerAudio} className={active ? "" : "opacity-60"}>
+            <div className="font-semibold text-sky-300">
+              {active ? "▸" : "▹"} Voice message {i + 1}: {t.said.slice(0, 70)}
+              {t.said.length > 70 ? "…" : ""}
+            </div>
+            <div className="mt-1 space-y-1 border-l border-slate-700 pl-3 font-mono text-[11px]">
+              {t.tools.map((tool, k) => (
+                <div key={k} className="text-emerald-300">
+                  tool {tool} <span className="text-slate-500">· {STEP[tool]?.(1) ?? "ran"}</span>
+                </div>
+              ))}
+              {t.guard && <div className="text-amber-300">Guard triggered: {t.guard}</div>}
+              <div className="text-[10px] text-slate-500">answered in {(t.answeredMs / 1000).toFixed(1)}s</div>
+            </div>
+          </div>
+        );
+      })}
+    </>
   );
 }
