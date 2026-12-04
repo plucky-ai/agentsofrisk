@@ -53,7 +53,7 @@ export type Criterion = {
 /** One short answer to each of the four things the judges score. */
 export const CASE = {
   label: "The case",
-  headline: "Four questions, four answers.",
+  headline: "How Chaser meets each judging criterion.",
   criteria: [
     {
       label: "Insurance problem",
