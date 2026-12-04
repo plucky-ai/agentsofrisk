@@ -268,7 +268,7 @@ export function LiveAgent() {
       )}
       {healthError && <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800">Could not reach /api/chat to check the agent. Reload to try again.</div>}
 
-      <div className={`mt-4 grid gap-6 ${debugOpen ? "lg:grid-cols-[400px_minmax(0,1fr)]" : ""}`}>
+      <div className={`mt-4 grid grid-cols-1 gap-6 ${debugOpen ? "lg:grid-cols-[400px_minmax(0,1fr)]" : ""}`}>
         {/* The owner's phone */}
         <div className="mx-auto w-full max-w-[400px] rounded-[2.2rem] border border-slate-300 bg-slate-900 p-2.5 shadow-xl">
           <div className="flex h-[640px] flex-col overflow-hidden rounded-[1.7rem] bg-white">
@@ -512,7 +512,7 @@ export function LiveAgent() {
   );
 }
 
-const TOP_BUTTON = "rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40";
+const TOP_BUTTON = "rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40";
 const CHIP = "shrink-0 rounded-full border border-slate-200 px-2.5 py-1 text-left text-[11px] whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-40";
 
 function ModelRow({ s }: { s: ModelStep }) {
