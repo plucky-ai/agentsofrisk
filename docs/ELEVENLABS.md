@@ -1,6 +1,6 @@
 # ElevenLabs: the recorded call in the demo phone
 
-The Listen side of the demo phone on the home page (`src/components/demo/RecordedCall.tsx`) plays a three-message call between a restaurant owner and the agency's assistant. ElevenLabs reads both sides aloud. This is how it was made, so it can be redone when the agent changes.
+The Talk phone in the demo on the home page (`src/components/demo/RecordedCall.tsx`) plays a three-message call between a restaurant owner and the agency's assistant. ElevenLabs reads both sides aloud. This is how it was made, so it can be redone when the agent changes.
 
 ## What is real and what is not
 

@@ -6,7 +6,7 @@ import { BROKER, CHECKLIST, CLOCK, initialState, type SubmissionState } from "@/
 import { INBOX, type InboundDoc } from "@/lib/submission/inbox";
 import { FACTS } from "@/lib/submission/scenario";
 import type { Check } from "@/lib/submission/types";
-import { RecordedCall } from "./RecordedCall";
+import { CallSteps, RecordedCall } from "./RecordedCall";
 import { StatusPill } from "./ui";
 
 type Health = { gateway_configured: boolean; prism_configured: boolean; tavily_configured?: boolean; model: string; agent_id: string };
@@ -32,9 +32,10 @@ const ROUTE = { ready_to_submit: "Ready to send to market", broker_review_referr
 type DebugTab = "steps" | "file" | "broker";
 
 /**
- * The live agent as the owner meets it: one phone that flips between a live
- * text thread, sent to POST /api/chat, and a recorded call with the same agent
- * read aloud by ElevenLabs. Beside it is a debug panel that can be closed.
+ * The live agent as the owner meets it: two phones side by side. One is a live
+ * text thread, sent to POST /api/chat. The other is a recorded call with the
+ * same agent, read aloud by ElevenLabs. Once either is in use, the other gives
+ * way to the debug panel for the one in use. "Start over" brings both back.
  */
 export function LiveAgent() {
   const [health, setHealth] = useState<Health | null>(null);
@@ -44,8 +45,10 @@ export function LiveAgent() {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
   const [attachOpen, setAttachOpen] = useState(false);
-  const [mode, setMode] = useState<"text" | "listen">("text");
-  const [debugOpen, setDebugOpen] = useState(true);
+  /** The clip of the recorded call that is playing, and whether the call has been played since the last reset. */
+  const [clip, setClip] = useState<number | null>(null);
+  const [called, setCalled] = useState(false);
+  const [resets, setResets] = useState(0);
   const [tab, setTab] = useState<DebugTab>("steps");
   const session = useRef<string | null>(null);
   const thread = useRef<HTMLDivElement>(null);
@@ -65,7 +68,7 @@ export function LiveAgent() {
 
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: "smooth" });
-  }, [turns, mode]);
+  }, [turns]);
 
   const live = !!health?.gateway_configured;
   const off = busy || !live;
@@ -125,9 +128,14 @@ export function LiveAgent() {
     session.current = null;
     setFile(initialState());
     setTurns([]);
+    setClip(null);
+    setCalled(false);
+    // A new key remounts the recorded call, which stops its audio.
+    setResets((n) => n + 1);
   }
 
   const attach = (d: InboundDoc) => send("attachment", d.label, `Here is a photo of a document: "${d.label}".`, { text: d.text, from: d.from });
+  const running = turns.length > 0 ? "text" : called ? "talk" : null;
   const verified = CHECKLIST.filter((r) => file.status[r.doc] === "verified").length;
 
   return (
@@ -141,10 +149,7 @@ export function LiveAgent() {
           </>
         )}
         <div className="ml-auto flex gap-2">
-          <button onClick={() => setDebugOpen((o) => !o)} aria-expanded={debugOpen} aria-controls="debug-panel" className={TOP_BUTTON}>
-            {debugOpen ? "Hide debug" : "Show debug"}
-          </button>
-          <button onClick={reset} disabled={busy} className={TOP_BUTTON}>
+          <button onClick={reset} disabled={busy || !running} className={TOP_BUTTON}>
             Start over
           </button>
         </div>
@@ -156,129 +161,119 @@ export function LiveAgent() {
       )}
       {healthError && <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800">Could not reach /api/chat to check the agent. Reload to try again.</div>}
 
-      <div className={`mt-4 grid gap-6 ${debugOpen ? "lg:grid-cols-[400px_minmax(0,1fr)]" : ""}`}>
-        {/* The owner's phone */}
-        <div className="mx-auto w-full max-w-[400px] rounded-[2.2rem] border border-slate-300 bg-slate-900 p-2.5 shadow-xl">
-          <div className="flex h-[640px] flex-col overflow-hidden rounded-[1.7rem] bg-white">
-            <div className="border-b border-slate-200 bg-slate-50 px-4 pt-2.5 pb-2 text-center">
-              <div className="text-sm font-semibold text-slate-900">{FACTS.broker.agency}</div>
-              <div className="text-[11px] text-slate-500">You are {FACTS.insured.contact}, a restaurant owner</div>
-              <div role="tablist" aria-label="How to reach the agency" className="mx-auto mt-2 grid w-44 grid-cols-2 rounded-full bg-slate-200/70 p-0.5 text-xs font-medium">
-                {(["text", "listen"] as const).map((m) => (
-                  <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-full py-1 transition-colors ${mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
-                    {m === "text" ? "Text" : "Listen"}
+      <div className="mt-4 grid items-center gap-6 lg:grid-cols-[400px_minmax(0,1fr)_400px]">
+        {/* The owner's phone, texting */}
+        {running !== "talk" && (
+          <Phone label="Text">
+          <div ref={thread} className="flex-1 space-y-2 overflow-y-auto px-3 py-3 text-[13px] leading-snug">
+            {turns.length === 0 && (
+              <div className="mt-6 space-y-3 text-center">
+                <div className="text-[12px] leading-relaxed text-slate-500">
+                  Your restaurants&apos; insurance renews on January 1.
+                  <br />
+                  Text your agency for a quote.
+                </div>
+                <button onClick={() => send("text", FIRST_TEXT, FIRST_TEXT)} disabled={off} className="mx-auto block max-w-[90%] rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-left text-[12px] leading-snug text-indigo-900 hover:bg-indigo-100 disabled:opacity-40">
+                  <span className="font-semibold">Send the first text:</span> {FIRST_TEXT}
+                </button>
+              </div>
+            )}
+            {turns.map((t) => (
+              <div key={t.id} className="space-y-2">
+                <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-3 py-2 text-white">
+                  {t.kind === "attachment" ? "📎 " : ""}
+                  {t.shown}
+                </div>
+                {!t.reply && !t.error && <div className="w-fit animate-pulse rounded-2xl bg-slate-100 px-3 py-2 text-slate-400">…</div>}
+                {t.reply && <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-slate-100 px-3 py-2 whitespace-pre-wrap text-slate-900">{t.reply}</div>}
+                {t.error && <div className="w-fit max-w-[85%] rounded-2xl bg-rose-50 px-3 py-2 text-rose-800">{t.error}</div>}
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-slate-200 px-3 pt-2 pb-3">
+            {attachOpen && (
+              <ul className="mb-2 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-1.5">
+                {INBOX.map((d) => (
+                  <li key={d.id}>
+                    <button onClick={() => attach(d)} disabled={off} className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-slate-50 disabled:opacity-40">
+                      <div className="text-xs font-semibold text-slate-900">{d.label}</div>
+                      <div className="text-[11px] text-slate-500">Should end: {d.expect}</div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {turns.length > 0 && (
+              <div className="mb-2 flex gap-1.5 overflow-x-auto">
+                {TEXTS.map((q) => (
+                  <button key={q} onClick={() => send("text", q, q)} disabled={off} className={CHIP}>
+                    {q}
                   </button>
                 ))}
               </div>
-            </div>
-
-            {mode === "text" ? (
-              <>
-                <div ref={thread} className="flex-1 space-y-2 overflow-y-auto px-3 py-3 text-[13px] leading-snug">
-                  {turns.length === 0 && (
-                    <div className="mt-6 space-y-3 text-center">
-                      <div className="text-[12px] leading-relaxed text-slate-500">
-                        Your restaurants&apos; insurance renews on January 1.
-                        <br />
-                        Text your agency for a quote.
-                      </div>
-                      <button onClick={() => send("text", FIRST_TEXT, FIRST_TEXT)} disabled={off} className="mx-auto block max-w-[90%] rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-left text-[12px] leading-snug text-indigo-900 hover:bg-indigo-100 disabled:opacity-40">
-                        <span className="font-semibold">Send the first text:</span> {FIRST_TEXT}
-                      </button>
-                    </div>
-                  )}
-                  {turns.map((t) => (
-                    <div key={t.id} className="space-y-2">
-                      <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-3 py-2 text-white">
-                        {t.kind === "attachment" ? "📎 " : ""}
-                        {t.shown}
-                      </div>
-                      {!t.reply && !t.error && <div className="w-fit animate-pulse rounded-2xl bg-slate-100 px-3 py-2 text-slate-400">…</div>}
-                      {t.reply && <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-slate-100 px-3 py-2 whitespace-pre-wrap text-slate-900">{t.reply}</div>}
-                      {t.error && <div className="w-fit max-w-[85%] rounded-2xl bg-rose-50 px-3 py-2 text-rose-800">{t.error}</div>}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="border-t border-slate-200 px-3 pt-2 pb-3">
-                  {attachOpen && (
-                    <ul className="mb-2 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-1.5">
-                      {INBOX.map((d) => (
-                        <li key={d.id}>
-                          <button onClick={() => attach(d)} disabled={off} className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-slate-50 disabled:opacity-40">
-                            <div className="text-xs font-semibold text-slate-900">{d.label}</div>
-                            <div className="text-[11px] text-slate-500">Should end: {d.expect}</div>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {turns.length > 0 && (
-                    <div className="mb-2 flex gap-1.5 overflow-x-auto">
-                      {TEXTS.map((q) => (
-                        <button key={q} onClick={() => send("text", q, q)} disabled={off} className={CHIP}>
-                          {q}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <form
-                    className="flex items-center gap-1.5"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!draft.trim() || off) return;
-                      send("text", draft.trim(), draft.trim());
-                      setDraft("");
-                    }}
-                  >
-                    <button type="button" onClick={() => setAttachOpen((o) => !o)} disabled={off} aria-label="Attach a document" aria-expanded={attachOpen} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40">
-                      📎
-                    </button>
-                    <input
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      maxLength={1000}
-                      placeholder="Text message"
-                      aria-label="Text message to the agent"
-                      className="min-w-0 flex-1 rounded-full border border-slate-200 px-3.5 py-2 text-sm focus:border-indigo-400 focus:outline-none"
-                    />
-                    <button disabled={off || !draft.trim()} className="h-9 shrink-0 rounded-full bg-indigo-600 px-3.5 text-xs font-medium text-white disabled:opacity-40">
-                      Send
-                    </button>
-                  </form>
-                </div>
-              </>
-            ) : (
-              <RecordedCall />
             )}
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!draft.trim() || off) return;
+                send("text", draft.trim(), draft.trim());
+                setDraft("");
+              }}
+            >
+              <button type="button" onClick={() => setAttachOpen((o) => !o)} disabled={off} aria-label="Attach a document" aria-expanded={attachOpen} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+                📎
+              </button>
+              <input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                maxLength={1000}
+                placeholder="Text message"
+                aria-label="Text message to the agent"
+                className="min-w-0 flex-1 rounded-full border border-slate-200 px-3.5 py-2 text-sm focus:border-indigo-400 focus:outline-none"
+              />
+              <button disabled={off || !draft.trim()} className="h-9 shrink-0 rounded-full bg-indigo-600 px-3.5 text-xs font-medium text-white disabled:opacity-40">
+                Send
+              </button>
+            </form>
           </div>
-        </div>
+          </Phone>
+        )}
 
-        {/* Behind the messages */}
-        {debugOpen && (
-          <div id="debug-panel" className="flex h-[662px] min-w-0 flex-col overflow-hidden rounded-2xl bg-slate-950 text-slate-200">
+        {!running && <div className="text-center text-sm text-slate-400">or</div>}
+
+        {/* Behind whichever phone is in use. On a wide screen it takes the other phone's place. */}
+        {running && (
+          <div className={`flex h-[662px] min-w-0 flex-col overflow-hidden rounded-2xl bg-slate-950 text-slate-200 lg:col-span-2 ${running === "talk" ? "order-last lg:order-none" : ""}`}>
             <div className="flex items-center gap-1 border-b border-slate-800 px-3 py-2 text-xs">
               <span className="mr-2 font-semibold text-slate-400">Debug</span>
-              <div role="tablist" aria-label="Debug views" className="flex gap-1">
-                {(
-                  [
-                    ["steps", "Steps"],
-                    ["file", `File ${verified}/${CHECKLIST.length}`],
-                    ["broker", `Broker ${file.activities.length}`],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-md px-2.5 py-1 font-medium ${tab === id ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <button onClick={() => setDebugOpen(false)} aria-label="Close debug" className="ml-auto rounded-md px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-white">
-                ✕
+              {running === "text" ? (
+                <div role="tablist" aria-label="Debug views" className="flex gap-1">
+                  {(
+                    [
+                      ["steps", "Steps"],
+                      ["file", `File ${verified}/${CHECKLIST.length}`],
+                      ["broker", `Broker ${file.activities.length}`],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-md px-2.5 py-1 font-medium ${tab === id ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span className="rounded-md bg-slate-800 px-2.5 py-1 font-medium text-white">Recorded call</span>
+              )}
+              <button onClick={reset} disabled={busy} className="ml-auto rounded-md px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-40">
+                Back to both phones
               </button>
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto p-3 text-[12px]">
-              {tab === "steps" && (
+              {running === "talk" && <CallSteps playing={clip} />}
+
+              {running === "text" && tab === "steps" && (
                 <>
                   {turns.length === 0 && <div className="text-slate-500">Each model call and tool call appears here as it happens. The same steps are sent to PRISM.</div>}
                   {turns.map((t) => (
@@ -297,7 +292,7 @@ export function LiveAgent() {
                 </>
               )}
 
-              {tab === "file" && (
+              {running === "text" && tab === "file" && (
                 <>
                   <div className="font-semibold text-slate-300">Quote request · {FACTS.insured.name}</div>
                   <ul className="divide-y divide-slate-800 rounded-lg border border-slate-800">
@@ -314,7 +309,7 @@ export function LiveAgent() {
                 </>
               )}
 
-              {tab === "broker" && (
+              {running === "text" && tab === "broker" && (
                 <>
                   <div className="font-semibold text-slate-300">{BROKER}&apos;s queue (the broker)</div>
                   {file.activities.length === 0 && <div className="text-slate-500">Nothing yet. Escalations and the finished file land here.</div>}
@@ -359,6 +354,36 @@ export function LiveAgent() {
             </div>
           </div>
         )}
+
+        {/* The owner's phone, talking */}
+        {running !== "text" && (
+          <Phone label="Talk">
+            <RecordedCall
+              key={resets}
+              onPlaying={(c) => {
+                setClip(c);
+                if (c !== null) setCalled(true);
+              }}
+            />
+          </Phone>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** One of the owner's two phones. */
+function Phone({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="mx-auto w-full max-w-[400px] rounded-[2.2rem] border border-slate-300 bg-slate-900 p-2.5 shadow-xl">
+      <div className="flex h-[640px] flex-col overflow-hidden rounded-[1.7rem] bg-white">
+        <div className="border-b border-slate-200 bg-slate-50 px-4 pt-2.5 pb-2 text-center">
+          <div className="text-sm font-semibold text-slate-900">
+            {label} {FACTS.broker.agency}
+          </div>
+          <div className="text-[11px] text-slate-500">You are {FACTS.insured.contact}, a restaurant owner</div>
+        </div>
+        {children}
       </div>
     </div>
   );
