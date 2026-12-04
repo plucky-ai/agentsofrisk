@@ -31,8 +31,6 @@ export default function Home() {
         {/* 1. The live agent */}
         <section id="demo" className={SECTION} aria-label="Live demo: one quote request, start to finish">
           <p className="pb-label">{DEMO.label}</p>
-          <h2 className="pb-h2 mt-3 max-w-[20ch]">{DEMO.headline}</h2>
-          <p className="pb-lede mt-5 max-w-[36em]">{DEMO.body}</p>
           <div className="mt-10 text-slate-900 sm:mt-12">
             <LiveAgent />
           </div>

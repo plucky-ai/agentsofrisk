@@ -13,8 +13,6 @@
  * quotes no industry statistics.
  */
 
-import { FACTS } from "@/lib/submission/scenario";
-
 export const HEADLINE = "The AI submission assistant for insurance agencies.";
 
 /** Kept under 60 characters so search results show all of it. */
@@ -28,8 +26,6 @@ export const HOME = {
 /** The live agent, on the page. */
 export const DEMO = {
   label: "Live demo",
-  headline: "You own a restaurant group. Text your insurance agency.",
-  body: `The real agent. You are ${FACTS.insured.contact}, texting ${FACTS.broker.agency} for a quote. Flip the phone to Listen to hear a recorded call with the same agent, read aloud by ElevenLabs.`,
   note: "All data is synthetic.",
 } as const;
 
@@ -47,7 +43,7 @@ export type Criterion = {
 /** One short answer to each of the four things the judges score. */
 export const CASE = {
   label: "The case",
-  headline: "Four questions, four answers.",
+  headline: "How Chaser meets each judging criterion.",
   criteria: [
     {
       label: "Insurance problem",
