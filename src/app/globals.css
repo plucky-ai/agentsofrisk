@@ -244,3 +244,63 @@ body {
   background: #000;
   color: #fff;
 }
+
+/* === The call orb in the live demo === */
+.orb {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #dfe9ff;
+  box-shadow:
+    0 0 0 6px #fff,
+    0 0 0 7px var(--rule),
+    0 18px 40px -12px rgba(49, 82, 201, 0.45);
+  transition:
+    transform 300ms,
+    filter 300ms;
+}
+.orb::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(from 0deg, #2b4fd8, #9fd0ff, #f4f8ff, #5b7cf0, #1a2f9a, #a8c8ff, #2b4fd8);
+  filter: blur(18px);
+}
+.orb:disabled {
+  filter: grayscale(0.7) opacity(0.6);
+}
+.orb:not(:disabled):hover {
+  transform: scale(1.03);
+}
+.orb--thinking {
+  filter: saturate(0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orb::before {
+    animation: orb-spin 14s linear infinite;
+  }
+  .orb--listening::before,
+  .orb--speaking::before {
+    animation-duration: 3s;
+  }
+  .orb--thinking::before {
+    animation-duration: 6s;
+  }
+  .orb--listening,
+  .orb--speaking {
+    animation: orb-pulse 1.4s ease-in-out infinite;
+  }
+}
+@keyframes orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}

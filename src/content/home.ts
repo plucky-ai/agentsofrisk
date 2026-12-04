@@ -29,7 +29,7 @@ export const HOME = {
 export const DEMO = {
   label: "Live demo",
   headline: "You own a restaurant group. Text your insurance agency.",
-  body: `This is the real agent, not a recording. You are ${FACTS.insured.contact}, who owns a restaurant group in Austin and needs a quote, so you text ${FACTS.broker.agency}. Text it, leave a voice message or attach a document, and watch every model call, tool call and check as it happens.`,
+  body: `This is the real agent, not a recording. You are ${FACTS.insured.contact}, who owns a restaurant group in Austin and needs a quote, so you text ${FACTS.broker.agency}. Text it or attach a document, or flip the phone to Talk and speak with it. The debug panel beside it shows every model call, tool call and check as it happens.`,
   note: "All data is synthetic. The checklist, document checks and appetite check are computed by code, not by the model. Attach the loss runs with a fire the owner did not mention to watch the agent hand the file to the broker instead of passing it as clean.",
 } as const;
 
