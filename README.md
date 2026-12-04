@@ -6,6 +6,7 @@ A retail insurance agency's assistant for new commercial quote requests, by text
 
 - `/` : the live agent on one synthetic submission, how each event technology is used, and the go-to-market case
 - `/evals` : PRISM before/after results
+- `/prism` : live traces, scores and guardrail flags read from PRISM, refreshed every 30 seconds
 - `/seed` : runs 49 synthetic conversations through the live agent on Haiku and sends one PRISM trace per turn (`npm run seed:traces` does the same from a terminal)
 - `POST /api/chat` : the agent's public chat endpoint (what PRISM "Test your AI" calls)
 
@@ -32,6 +33,7 @@ Copy `.env.example` to `.env.local`, and set the same variables in the Vercel pr
 | `VERCEL_AI_GATEWAY_KEY` | Required. AI Gateway key. Without it the live agent on `/` turns sending off and `POST /api/chat` returns 503. |
 | `AI_GATEWAY_MODEL` | Optional. Defaults to `anthropic/claude-sonnet-5.5`. |
 | `PRISM_API_KEY`, `PRISM_PROJECT_ID` | PRISM tracing. One trace per agent turn, with `session_id`, a stable `agent_id`, and every model call and tool call of the turn in `metadata`. Off until both are set. |
+| `PRISM_READ_KEY` | Optional. A PRISM key with the `read` scope, used by `/prism` to read results back (`GET /api/traces`, `GET /api/stats`). Falls back to `PRISM_API_KEY`. |
 
 ### Call it
 
