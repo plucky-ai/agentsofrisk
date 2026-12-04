@@ -233,26 +233,65 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 18px 4px 14px;
-  border: 1px solid var(--rule-2);
-  border-radius: 18px;
+  gap: 10px;
+  padding: 14px 6px 12px;
+  border-radius: 20px;
+  background: var(--panel);
   color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   cursor: pointer;
-  transition: border-color 200ms, color 200ms, opacity 200ms;
+  transition: background-color 200ms, color 200ms, box-shadow 200ms, transform 200ms;
 }
-.pb-logo-tab img {
-  opacity: 0.45;
+/* The logo sits on a white tile, like an app icon. */
+.pb-logo-chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 200ms;
+}
+.pb-logo-chip img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  opacity: 0.5;
   filter: grayscale(1);
   transition: opacity 200ms, filter 200ms;
 }
-.pb-logo-tab:hover img,
-.pb-logo-tab.is-active img {
+.pb-logo-tab:hover {
+  color: var(--ink);
+}
+.pb-logo-tab:hover .pb-logo-chip img,
+.pb-logo-tab.is-active .pb-logo-chip img {
   opacity: 1;
   filter: none;
 }
 .pb-logo-tab.is-active {
-  border-color: var(--ink);
+  background: #fff;
   color: var(--ink);
+  box-shadow: 0 0 0 1px var(--rule-2), 0 10px 28px -12px rgba(0, 0, 0, 0.22);
+}
+.pb-logo-tab.is-active .pb-logo-chip {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+@media (min-width: 640px) {
+  .pb-logo-tab {
+    flex-direction: row;
+    gap: 14px;
+    padding: 12px 18px 12px 12px;
+    font-size: 15px;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pb-logo-tab:not(.is-active):hover {
+    transform: translateY(-1px);
+  }
 }
 .pb-arrow {
   display: grid;

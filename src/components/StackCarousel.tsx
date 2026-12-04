@@ -152,9 +152,11 @@ export function StackCarousel() {
             onClick={() => setIndex(i)}
             className={`pb-logo-tab ${i === index ? "is-active" : ""}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.logo} alt="" className="h-7 w-auto sm:h-8" />
-            <span className="mt-2.5 block text-[13px] font-medium sm:text-[14px]">{item.name}</span>
+            <span className="pb-logo-chip">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.logo} alt="" />
+            </span>
+            <span>{item.name}</span>
           </button>
         ))}
       </div>
