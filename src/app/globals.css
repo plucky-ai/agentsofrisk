@@ -381,9 +381,6 @@ body {
 .orb:disabled {
   filter: grayscale(0.7) opacity(0.6);
 }
-.orb:not(:disabled):hover {
-  transform: scale(1.03);
-}
 .orb--thinking {
   filter: saturate(0.6);
 }
@@ -412,6 +409,30 @@ body {
   50% {
     transform: scale(1.06);
   }
+}
+.orb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.orb__button {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1a2f9a;
+  box-shadow: 0 6px 18px -6px rgba(26, 47, 154, 0.6);
+  transition: transform 150ms;
+}
+.orb__button:not(:disabled):hover {
+  transform: scale(1.08);
+}
+.orb__button:disabled {
+  opacity: 0.45;
 }
 .orb--small {
   width: 112px;

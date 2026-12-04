@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import call from "@/content/sample-call.json";
+import type { CallHandle } from "./LiveCall";
+import { Orb } from "./ui";
 
 // The conversation in src/content/sample-call.json was produced by sending the
 // owner's three messages to the deployed agent (POST /api/chat) and saving its
@@ -35,35 +37,28 @@ const TOTAL = CLIPS.reduce((n, c) => n + c.secs, 0);
 const DATE = new Date(call.recordedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
 /**
- * The Talk phone of the demo: a recorded call between the owner and the agent,
- * read aloud by ElevenLabs. The orb plays the whole call; each message can also
- * be played on its own. `onPlaying` is told which clip is playing, or null.
+ * The recorded side of the demo's call: the owner and the agent, read aloud by
+ * ElevenLabs. Just the orb: its play button plays the whole call, and the words
+ * being said appear under it. Its microphone button hands over to the live call.
+ * `onPlaying` is told which clip is playing, or null.
  */
-export function RecordedCall({ onPlaying }: { onPlaying?: (clip: number | null) => void }) {
+export function RecordedCall({ ref, live, onLive, onPlaying }: { /** Lets the live call's play button start the recording in the same tap. */ ref?: Ref<CallHandle>; /** Why a live call cannot start, or null when it can. */ live: string | null; onLive: () => void; onPlaying?: (clip: number | null) => void }) {
   /** Index into CLIPS of the clip that is playing. */
   const [playing, setPlaying] = useState<number | null>(null);
-  /** True while playing the whole call, so each clip starts the next. */
-  const [whole, setWhole] = useState(false);
   const [failed, setFailed] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
-  const rows = useRef<(HTMLLIElement | null)[]>([]);
 
   useEffect(() => () => player.current?.pause(), []);
-
-  useEffect(() => {
-    if (playing !== null) rows.current[playing]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [playing]);
 
   function stop() {
     player.current?.pause();
     onPlaying?.(null);
     setPlaying(null);
-    setWhole(false);
   }
 
-  function start(index: number, continueAfter: boolean) {
+  function start(index: number) {
     const audio = (player.current ??= new Audio());
-    audio.onended = () => (continueAfter && index + 1 < CLIPS.length ? start(index + 1, true) : stop());
+    audio.onended = () => (index + 1 < CLIPS.length ? start(index + 1) : stop());
     audio.src = CLIPS[index].src;
     setFailed(false);
     audio.play().catch((err) => {
@@ -74,54 +69,39 @@ export function RecordedCall({ onPlaying }: { onPlaying?: (clip: number | null) 
     });
     onPlaying?.(index);
     setPlaying(index);
-    setWhole(continueAfter);
   }
 
+  useImperativeHandle(ref, () => ({ start: () => start(0) }));
+
   const now = playing === null ? null : CLIPS[playing];
-  const status = failed ? "This browser could not play the recording. The words are below." : !now ? `Play the recorded call (${clock(TOTAL)})` : now.agent ? "The assistant is speaking. Tap to stop." : "Dana is speaking. Tap to stop.";
+  const status = failed ? "This browser could not play the recording." : !now ? "Play a recorded call, or try it live" : now.agent ? "The assistant is speaking. Tap to stop." : "Dana is speaking. Tap to stop.";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-col items-center px-5 pt-5 pb-4 text-center">
-        <button onClick={() => (playing === null ? start(0, true) : stop())} aria-label={playing === null ? "Play the recorded call" : "Stop"} className={`orb orb--small ${now ? (now.agent ? "orb--speaking" : "orb--listening") : "orb--idle"}`} />
-        <div className="mt-4 text-sm font-medium text-slate-900" aria-live="polite">
-          {status}
-        </div>
-        <div className="mt-1 text-[11px] text-slate-500">A recording. Both voices are ElevenLabs.</div>
+    <div className="flex flex-col items-center text-center">
+      <Orb
+        state={now ? (now.agent ? "speaking" : "listening") : "idle"}
+        buttons={
+          now
+            ? [{ icon: "stop", label: "Stop the recording", onClick: stop }]
+            : [
+                { icon: "play", label: `Play the recorded call (${clock(TOTAL)})`, onClick: () => start(0) },
+                { icon: "mic", label: live ?? "Try it live: call the agent", onClick: onLive, disabled: live !== null },
+              ]
+        }
+      />
+      <div className="mt-6 text-sm font-medium text-slate-900" aria-live="polite">
+        {status}
       </div>
-
-      <ol className="min-h-0 flex-1 space-y-2 overflow-y-auto border-t border-slate-200 px-3 py-3 text-[13px] leading-snug">
-        {CLIPS.map((c, i) => {
-          const active = playing === i;
-          return (
-            <li
-              key={c.src}
-              ref={(el) => {
-                rows.current[i] = el;
-              }}
-              className={`flex items-start gap-2 ${c.agent ? "" : "flex-row-reverse"}`}
-            >
-              <button
-                onClick={() => (active && !whole ? stop() : start(i, false))}
-                aria-label={`${active && !whole ? "Stop" : "Play"}: ${c.name}, ${clock(c.secs)}`}
-                className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] transition-colors ${active ? "bg-indigo-600 text-white" : "border border-slate-200 text-slate-700 hover:bg-slate-50"}`}
-              >
-                <span aria-hidden>{active && !whole ? "■" : "▶"}</span>
-              </button>
-              <div className={`max-w-[82%] rounded-2xl px-3 py-2 whitespace-pre-line ${c.agent ? "rounded-bl-md bg-slate-100 text-slate-900" : "rounded-br-md bg-indigo-600 text-white"} ${active ? "outline-2 outline-offset-2 outline-indigo-400" : ""}`}>
-                <div className={`text-[11px] font-medium ${c.agent ? "text-slate-500" : "text-white/70"}`}>
-                  {c.name} · {clock(c.secs)}
-                </div>
-                <div className="mt-0.5">{c.text}</div>
-                {c.steps.length > 0 && <div className="mt-2 border-t border-slate-300 pt-1.5 text-[11px] text-slate-500">{c.steps.join(" · ")}</div>}
-              </div>
-            </li>
-          );
-        })}
-        <li className="px-1 pt-2 text-[11px] leading-relaxed text-slate-500">
-          A test call, not a customer. Dana&apos;s side is a script. The assistant&apos;s replies are what the live agent answered to those messages on {DATE}, unedited, and the notes under each one are the steps it took. The business and the people are fictional.
-        </li>
-      </ol>
+      <div className="mt-1 text-[11px] text-slate-500">{now ? "A recording. Both voices are ElevenLabs." : (live ?? "▶ plays a recording. 🎙 is a live call. Both voices are ElevenLabs.")}</div>
+      {now && (
+        <div className="mt-4 max-w-sm text-left text-[12px] leading-snug whitespace-pre-line text-slate-900">
+          <span className="font-semibold">{now.name}:</span> {now.text}
+          {now.steps.length > 0 && <div className="mt-1.5 text-[11px] text-slate-500">{now.steps.join(" · ")}</div>}
+        </div>
+      )}
+      <div className="mt-4 max-w-sm text-[11px] leading-relaxed text-slate-500">
+        A test call, not a customer. Dana&apos;s side is a script. The assistant&apos;s replies are what the live agent answered to those messages on {DATE}, unedited. The business and the people are fictional.
+      </div>
     </div>
   );
 }

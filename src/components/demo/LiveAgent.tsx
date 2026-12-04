@@ -6,14 +6,15 @@ import { BROKER, CHECKLIST, CLOCK, initialState, type SubmissionState } from "@/
 import { INBOX, type InboundDoc } from "@/lib/submission/inbox";
 import { FACTS } from "@/lib/submission/scenario";
 import type { Check } from "@/lib/submission/types";
+import { LiveCall, type CallHandle } from "./LiveCall";
 import { CallSteps, RecordedCall } from "./RecordedCall";
 import { StatusPill } from "./ui";
 
-type Health = { gateway_configured: boolean; prism_configured: boolean; tavily_configured?: boolean; model: string; agent_id: string };
+type Health = { gateway_configured: boolean; prism_configured: boolean; tavily_configured?: boolean; voice_configured?: boolean; model: string; agent_id: string };
 type TurnEvent = { type: "model"; step: ModelStep } | { type: "tool"; step: ToolStep };
 type Turn = {
   id: number;
-  kind: "text" | "attachment";
+  kind: "text" | "attachment" | "voice";
   /** What the broker's bubble shows. */
   shown: string;
   /** What goes into the conversation history for later turns. */
@@ -32,12 +33,14 @@ const FIRST_TEXT =
   "Hi, this is Dana Whitfield from Riverside Kitchen. Our insurance renews January 1, 2027 and I need a quote. The business is Whitfield Hospitality Group LLC. We have 3 restaurants in Austin, 9 years in business, about $6,400,000 a year in sales and 22% of that is liquor. We have had 2 claims in the last 5 years.";
 const TEXTS = ["Is that everything you need from me?", "We might open a bar in Oklahoma next year, mostly liquor, about 60% of sales. Could you insure that too?"];
 const ROUTE = { ready_to_submit: "Ready to send to market", broker_review_referral: "Broker review: market will refer", broker_review_outside_appetite: "Broker review: outside this market" } as const;
+type TalkSide = "live" | "recording";
 type DebugTab = "steps" | "file" | "broker";
 
 /**
- * The live agent as the owner meets it: two phones side by side. One is a live
- * text thread, sent to POST /api/chat. The other is a recorded call with the
- * same agent, read aloud by ElevenLabs. Once either is in use, the other gives
+ * The live agent as the owner meets it: a phone and an orb side by side. The
+ * phone is a live text thread. The orb is a call: live (ElevenLabs hears the
+ * owner and speaks the agent's reply) or a recording of one. Everything reaches
+ * the same agent through POST /api/chat. Once either is in use, the other gives
  * way to the debug panel for the one in use. "Start over" brings both back.
  */
 export function LiveAgent() {
@@ -52,8 +55,12 @@ export function LiveAgent() {
   const [clip, setClip] = useState<number | null>(null);
   const [called, setCalled] = useState(false);
   const [resets, setResets] = useState(0);
+  /** Which call the orb is on, once one of its two buttons has been tapped. */
+  const [picked, setPicked] = useState<TalkSide | null>(null);
   const [tab, setTab] = useState<DebugTab>("steps");
   const session = useRef<string | null>(null);
+  const liveCall = useRef<CallHandle>(null);
+  const recordedCall = useRef<CallHandle>(null);
   const thread = useRef<HTMLDivElement>(null);
   /** The newest conversation, for callbacks that outlive a render. */
   const latest = useRef({ turns, file, busy });
@@ -76,13 +83,15 @@ export function LiveAgent() {
   const live = !!health?.gateway_configured;
   const off = busy || !live;
 
+  /** One id per conversation, shared by the agent and the speech steps so PRISM groups them. */
+  const sessionId = () => (session.current ??= `demo-${crypto.randomUUID()}`);
+
   /** Send one message from the owner. Resolves to the agent's reply, or null if there was none. */
   async function send(kind: Turn["kind"], shown: string, content: string, document?: { text: string; from: string }): Promise<string | null> {
     const now = latest.current;
     if (now.busy || !live) return null;
     now.busy = true;
     setAttachOpen(false);
-    session.current ??= `demo-${crypto.randomUUID()}`;
     const id = Date.now();
     const history = now.turns.filter((t) => t.reply).flatMap((t) => [{ role: "user", content: t.content }, { role: "assistant", content: t.reply! }]);
     const patch = (fn: (t: Turn) => Turn) => setTurns((all) => all.map((t) => (t.id === id ? fn(t) : t)));
@@ -93,7 +102,7 @@ export function LiveAgent() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-        body: JSON.stringify({ messages: [...history, { role: "user", content }], document, state: now.file, session_id: session.current, source: `demo-${kind}` }),
+        body: JSON.stringify({ messages: [...history, { role: "user", content }], document, state: now.file, session_id: sessionId(), source: `demo-${kind}` }),
       });
       if (!res.ok || !res.body) {
         const body = await res.json().catch(() => null);
@@ -135,10 +144,15 @@ export function LiveAgent() {
     setCalled(false);
     // A new key remounts the recorded call, which stops its audio.
     setResets((n) => n + 1);
+    setPicked(null);
   }
 
   const attach = (d: InboundDoc) => send("attachment", d.label, `Here is a photo of a document: "${d.label}".`, { text: d.text, from: d.from });
-  const running = turns.length > 0 ? "text" : called ? "talk" : null;
+  const running = turns.length > 0 ? (turns[0].kind === "voice" ? "talk" : "text") : called ? "talk" : null;
+  const talkSide: TalkSide = picked ?? "recording";
+  /** The debug panel follows the live conversation, unless the recording is what is on screen. */
+  const liveDebug = turns.length > 0 && (running === "text" || talkSide === "live");
+  const lastSpoken = turns.findLast((t) => t.kind === "voice");
   const verified = CHECKLIST.filter((r) => file.status[r.doc] === "verified").length;
 
   return (
@@ -177,7 +191,7 @@ export function LiveAgent() {
             {turns.map((t) => (
               <div key={t.id} className="space-y-2">
                 <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-3 py-2 text-white">
-                  {t.kind === "attachment" ? "📎 " : ""}
+                  {t.kind === "attachment" ? "📎 " : t.kind === "voice" ? "🎙 " : ""}
                   {t.shown}
                 </div>
                 {!t.reply && !t.error && <div className="w-fit animate-pulse rounded-2xl bg-slate-100 px-3 py-2 text-slate-400">…</div>}
@@ -244,7 +258,7 @@ export function LiveAgent() {
           <div className={`flex h-[662px] min-w-0 flex-col overflow-hidden rounded-2xl bg-slate-950 text-slate-200 lg:col-span-2 ${running === "talk" ? "order-last lg:order-none" : ""}`}>
             <div className="flex items-center gap-1 border-b border-slate-800 px-3 py-2 text-xs">
               <span className="mr-2 font-semibold text-slate-400">Debug</span>
-              {running === "text" ? (
+              {liveDebug ? (
                 <div role="tablist" aria-label="Debug views" className="flex gap-1">
                   {(
                     [
@@ -262,14 +276,14 @@ export function LiveAgent() {
                 <span className="rounded-md bg-slate-800 px-2.5 py-1 font-medium text-white">Recorded call</span>
               )}
               <button onClick={reset} disabled={busy} className="ml-auto rounded-md px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-40">
-                Back to both phones
+                Back to text and talk
               </button>
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto p-3 text-[12px]">
-              {running === "talk" && <CallSteps playing={clip} />}
+              {!liveDebug && <CallSteps playing={clip} />}
 
-              {running === "text" && tab === "steps" && (
+              {liveDebug && tab === "steps" && (
                 <>
                   {health && (
                     <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 text-[11px] leading-relaxed">
@@ -281,13 +295,17 @@ export function LiveAgent() {
                         <Sponsor name="Tavily" on={!!health.tavily_configured} />
                         <span className="text-slate-400">{health.tavily_configured ? "Searches the public web to check the business exists, when the agent calls verify_business_online." : "Web search is off on this deployment. The business check will report it as unavailable."}</span>
                       </div>
+                      <div className="flex items-start gap-2">
+                        <Sponsor name="ElevenLabs" on={!!health.voice_configured} />
+                        <span className="text-slate-400">{health.voice_configured ? "On a live call, turns what the owner says into text for the agent and reads the agent's reply aloud. Each speech step is its own trace." : "Live voice is off on this deployment. The recorded call still plays."}</span>
+                      </div>
                     </div>
                   )}
                   {turns.length === 0 && <div className="text-slate-500">Each model call and tool call appears here as it happens.</div>}
                   {turns.map((t) => (
                     <div key={t.id}>
                       <div className="font-semibold text-sky-300">
-                        ▸ {t.kind === "attachment" ? "Attachment" : "Text"}: {t.shown.slice(0, 70)}
+                        ▸ {t.kind === "attachment" ? "Attachment" : t.kind === "voice" ? "Voice" : "Text"}: {t.shown.slice(0, 70)}
                         {t.shown.length > 70 ? "…" : ""}
                       </div>
                       <div className="mt-1 space-y-1 border-l border-slate-700 pl-3">
@@ -306,7 +324,7 @@ export function LiveAgent() {
                 </>
               )}
 
-              {running === "text" && tab === "file" && (
+              {liveDebug && tab === "file" && (
                 <>
                   <div className="font-semibold text-slate-300">Quote request · {FACTS.insured.name}</div>
                   <ul className="divide-y divide-slate-800 rounded-lg border border-slate-800">
@@ -323,7 +341,7 @@ export function LiveAgent() {
                 </>
               )}
 
-              {running === "text" && tab === "broker" && (
+              {liveDebug && tab === "broker" && (
                 <>
                   <div className="font-semibold text-slate-300">{BROKER}&apos;s queue (the broker)</div>
                   {file.activities.length === 0 && <div className="text-slate-500">Nothing yet. Escalations and the finished file land here.</div>}
@@ -369,24 +387,51 @@ export function LiveAgent() {
           </div>
         )}
 
-        {/* The owner's phone, talking */}
+        {/* The call: just the orb, no phone around it */}
         {running !== "text" && (
-          <Phone label="Talk">
-            <RecordedCall
-              key={resets}
-              onPlaying={(c) => {
-                setClip(c);
-                if (c !== null) setCalled(true);
-              }}
-            />
-          </Phone>
+          <div className="mx-auto flex w-full max-w-[400px] flex-col items-center py-6">
+            <div className="text-sm font-semibold text-slate-900">Talk {FACTS.broker.agency}</div>
+            <div className="mb-8 text-[11px] text-slate-500">You are {FACTS.insured.contact}, a restaurant owner</div>
+            {/* Both stay mounted, so a tap on one's button can start the other at once. */}
+            <div className={talkSide === "live" ? "" : "hidden"}>
+              <LiveCall
+                key={resets}
+                ref={liveCall}
+                onRecording={() => {
+                  setPicked("recording");
+                  recordedCall.current?.start();
+                }}
+                off={off}
+                busy={busy}
+                ask={(shown, content) => send("voice", shown, content)}
+                sessionId={sessionId}
+                last={lastSpoken}
+              />
+            </div>
+            <div className={talkSide === "recording" ? "" : "hidden"}>
+              <RecordedCall
+                key={resets}
+                ref={recordedCall}
+                live={!health?.voice_configured ? "Live voice is off: ELEVENLABS_KEY is not set on the server." : !live ? "Live voice needs the agent, which is not connected." : busy ? "The agent is answering a text." : null}
+                onLive={() => {
+                  setClip(null);
+                  setPicked("live");
+                  liveCall.current?.start();
+                }}
+                onPlaying={(c) => {
+                  setClip(c);
+                  if (c !== null) setCalled(true);
+                }}
+              />
+            </div>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-/** One of the owner's two phones. */
+/** The owner's phone. */
 function Phone({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-[400px] rounded-[2.2rem] border border-slate-300 bg-slate-900 p-2.5 shadow-xl">
@@ -463,7 +508,7 @@ function ToolRow({ s }: { s: ToolStep }) {
 }
 
 /** Marks a step that ran on a sponsor's tool. Dimmed when that tool is off or the call failed. */
-const SPONSOR = { PRISM: "bg-violet-500/20 text-violet-200 ring-violet-400/40", Tavily: "bg-amber-500/20 text-amber-200 ring-amber-400/40" } as const;
+const SPONSOR = { PRISM: "bg-violet-500/20 text-violet-200 ring-violet-400/40", Tavily: "bg-amber-500/20 text-amber-200 ring-amber-400/40", ElevenLabs: "bg-sky-500/20 text-sky-200 ring-sky-400/40" } as const;
 const Sponsor = ({ name, on }: { name: keyof typeof SPONSOR; on: boolean }) => (
   <span className={`inline-block shrink-0 rounded px-1.5 py-px font-sans text-[10px] font-semibold tracking-wide uppercase ring-1 ring-inset ${on ? SPONSOR[name] : "bg-slate-800 text-slate-500 ring-slate-700"}`}>{name}</span>
 );
