@@ -113,8 +113,8 @@ export async function POST(request: Request) {
       send({ type: "start", session_id: sessionId, agent_id: AGENT_ID, model: modelId() });
       try {
         const r = await runAgent({ ...parsed, state, onEvent: send });
-        await sendTrace(sessionId, r, { source });
-        send({ type: "done", ...respond(r) });
+        const traced = await sendTrace(sessionId, r, { source });
+        send({ type: "done", ...respond(r), traced });
       } catch (err) {
         send({ type: "error", ...fail(err) });
       }
