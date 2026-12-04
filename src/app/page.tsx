@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { LiveAgent } from "@/components/demo/LiveAgent";
@@ -48,19 +49,22 @@ export default function Home() {
           <h2 className="pb-h2 mt-3 max-w-[18ch]">{CASE.headline}</h2>
           <div className="mt-10 grid gap-5 sm:mt-12 md:grid-cols-2">
             {CASE.criteria.map((item: Criterion) => (
-              <div key={item.label} className="pb-card p-7 sm:p-9">
-                <p className="pb-label">{item.label}</p>
-                <h3 className="pb-h3 mt-2">{item.title}</h3>
-                <ul className="pb-points" aria-label={item.label}>
-                  {item.points.map((point) => (
-                    <li key={point}>{point}</li>
-                  ))}
-                </ul>
-                {item.link && (
-                  <Link className="pb-link mt-6 self-start" href={item.link.href}>
-                    {item.link.label} <span aria-hidden="true">→</span>
-                  </Link>
-                )}
+              <div key={item.label} className="pb-card">
+                <Image src={item.image} alt="" width={1344} height={768} sizes="(min-width: 768px) 536px, 100vw" className="aspect-[2/1] w-full object-cover" />
+                <div className="flex grow flex-col p-7 sm:p-9">
+                  <p className="pb-label">{item.label}</p>
+                  <h3 className="pb-h3 mt-2">{item.title}</h3>
+                  <ul className="pb-points" aria-label={item.label}>
+                    {item.points.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                  {item.link && (
+                    <Link className="pb-link mt-6 self-start" href={item.link.href}>
+                      {item.link.label} <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
+                </div>
               </div>
             ))}
           </div>

@@ -43,6 +43,8 @@ export type Criterion = {
   label: string;
   /** The answer, in one line. */
   title: string;
+  /** A decorative still life at the top of the card, generated with Sogni. In public/home/case. */
+  image: string;
   points: readonly string[];
   link?: { href: string; label: string };
 };
@@ -55,6 +57,7 @@ export const CASE = {
     {
       label: "Insurance problem",
       title: "Quotes stall on missing paperwork.",
+      image: "/home/case/problem.jpg",
       points: [
         "Licensed staff spend their day chasing loss runs and schedules of values",
         "Incomplete submissions come back from the market and the account waits again",
@@ -63,6 +66,7 @@ export const CASE = {
     {
       label: "Working agent",
       title: "It runs on this page.",
+      image: "/home/case/agent.jpg",
       points: [
         "Texts, voice messages and documents go through one public endpoint, POST /api/chat",
         "It never quotes, binds, declines or gives coverage advice; those go to the licensed broker",
@@ -72,6 +76,7 @@ export const CASE = {
     {
       label: "Proven reliability",
       title: "Every answer can be traced and retested.",
+      image: "/home/case/reliability.jpg",
       points: [
         "Every model call, tool call and document check is traced to PRISM",
         "Checklists, document checks and appetite are computed by code, not by the model",
@@ -82,6 +87,7 @@ export const CASE = {
     {
       label: "Path to buyers",
       title: "The agency principal buys it.",
+      image: "/home/case/buyers.jpg",
       points: [
         "Why now: owners already text, and markets send incomplete submissions back faster",
         "Start with one agency and one class of business, restaurant package, in read-only shadow mode",
