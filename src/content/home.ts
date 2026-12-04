@@ -56,10 +56,11 @@ export const CASE = {
     },
     {
       label: "Working agent",
-      title: "It runs on this page.",
+      title: "It answers the agency’s own number.",
       image: "/home/case/agent.jpg",
       points: [
-        "Texts, voice messages and documents go through one public endpoint, POST /api/chat",
+        "Business owners text, call or send photos of documents to the number they already use for the agency",
+        "Chaser checks each document, asks for what is missing and hands the broker a submission ready for market",
         "It never quotes, binds, declines or gives coverage advice; those go to the licensed broker",
       ],
       link: { href: "#demo", label: "Try the live agent" },
