@@ -87,17 +87,17 @@ const ART: Record<SystemId, ReactNode> = {
       <circle cx="96" cy="96" r="5.5" fill="none" stroke="var(--ink)" strokeWidth="1.5" />
       <path d="M100 100l5 5" stroke="var(--ink)" strokeWidth="1.5" strokeLinecap="round" />
       <text x="114" y="101" style={{ ...TEXT, fontWeight: 400, fill: "var(--ink-2)" }}>
-        Is this business real?
+        Business name, city
       </text>
       <path d="M76 178h248" stroke="rgba(0,0,0,0.1)" />
       <text x="76" y="152" style={TEXT}>
-        Business exists
+        Names the business
       </text>
-      <Pill x={254} y={136} w={70} text="Found" />
+      <Pill x={264} y={136} w={60} text="Yes" />
       <text x="76" y="210" style={TEXT}>
-        Website fits the application
+        Names its city
       </text>
-      <Pill x={248} y={194} w={76} text="Matches" on />
+      <Pill x={254} y={194} w={70} text="Found" on />
     </>
   ),
   // A voice, with the point being read.

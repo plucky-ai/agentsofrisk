@@ -75,8 +75,8 @@ export const SYSTEMS: { label: string; headline: string; lede: string; slides: r
       name: "Tavily",
       logo: "/logos/tavily.svg",
       title: "Checks the business is real.",
-      body: "Tavily searches the public web for the business on the application. The agent confirms it exists and that its website matches the operations the owner described.",
-      points: ["A mismatch goes to the broker, with the source", "Web text is treated as untrusted, like any document"],
+      body: "Tavily runs one fixed search of the public web for the business on the application. A source that names the business and its city counts as found. Anything less is inconclusive.",
+      points: ["The broker gets the result, with links to the sources", "Web text is treated as untrusted, like any document"],
       cta: TRY,
     },
     {
