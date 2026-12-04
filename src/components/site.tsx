@@ -13,9 +13,9 @@ export function Logo() {
 }
 
 const LINKS = [
-  { href: "/#technology", label: "Technology" },
-  { href: "/#go-to-market", label: "Go to market" },
+  { href: "/#case", label: "The case" },
   { href: "/evals", label: "Test results" },
+  { href: "/prism", label: "Live PRISM" },
 ] as const;
 
 function HeaderNav({ label }: { label?: string }) {
@@ -66,6 +66,9 @@ export function SiteFooter() {
           </Link>
           <Link href="/evals" className="hover:text-[var(--ink)]">
             Test results
+          </Link>
+          <Link href="/prism" className="hover:text-[var(--ink)]">
+            Live PRISM
           </Link>
         </div>
       </div>

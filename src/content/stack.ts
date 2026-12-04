@@ -2,36 +2,10 @@
  * How each event technology is used, for the home page's "Technology"
  * section.
  *
- * Every figure in MERGET comes from this repository's history on GitHub
- * (pull requests 1 to 8, first commit 29b839c to merge 1593f41). The evidence
- * and how to recount it are in docs/MERGET.md. Recount before changing them.
- *
  * SYSTEMS is one carousel slide per technology: a logo from public/logos, a
  * headline, two sentences, two points and a link into the demo. Keep the
  * claims to what the build does.
  */
-
-export const MERGET = {
-  title: "Merget, in the first two hours.",
-  body: "Several coding agents work on this repository at once. Merget’s merge queue puts their pull requests in order, resolves the conflicts between them and records what it did.",
-  facts: [
-    {
-      figure: "4,746 lines",
-      title: "Written and merged in 1 hour 59 minutes.",
-      body: "Seven pull requests, from the first commit to the seventh merge. The count leaves out the lockfile and images.",
-    },
-    {
-      figure: "3 through the queue",
-      title: "Merged by Merget, not by hand.",
-      body: "Pull requests 5, 6 and 8 hold 1,421 of those lines. The first four were merged by hand, one at a time.",
-    },
-    {
-      figure: "1 conflict",
-      title: "Resolved in the queue, in 4 minutes.",
-      body: "A redesign had rewritten the home page while the live agent’s pull request edited the same file. Merget merged the two and landed it 4 minutes after the pull request opened.",
-    },
-  ],
-} as const;
 
 export type SystemId = "prism" | "merget" | "tavily" | "elevenlabs";
 

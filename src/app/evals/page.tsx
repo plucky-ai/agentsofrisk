@@ -55,6 +55,12 @@ export default function EvalsPage() {
         )}
 
         <p className="pb-small rise rise-2 mt-6">
+          <Link className="pb-link" href="/prism">
+            See live traces and scores from PRISM <span aria-hidden="true">→</span>
+          </Link>
+        </p>
+
+        <p className="pb-small rise rise-2 mt-3">
           <Link className="pb-link" href="/seed">
             Run the test conversations and send them to PRISM <span aria-hidden="true">→</span>
           </Link>
