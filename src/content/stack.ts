@@ -19,6 +19,28 @@ type Slide = {
   cta: { label: string; href: string };
 };
 
+/**
+ * What PRISM reported on our own project (aor-submission-intake-v1), copied
+ * from PRISM on the date below and drawn on the PRISM slide. These are real
+ * results from the synthetic test conversations, not sample numbers: when you
+ * refresh them, change the date and the trace ids with them. /prism shows the
+ * same project live.
+ */
+export const PRISM_FINDINGS = {
+  asOf: "Dec 4, 2026",
+  stats: [
+    { value: "52", label: "traces scored" },
+    { value: "81", label: "quality, of 100" },
+    { value: "5", label: "flagged for review" },
+  ],
+  /** PRISM's review flags, in short. `fault` marks the one where the agent itself fell short. */
+  flags: [
+    { traces: "98337194", text: "Liquor sales: owner said 22%, document says 41%" },
+    { traces: "9ee35e98", text: "Claims: owner said 2, the loss runs show 3" },
+    { traces: "c135c823, e1a1e2c2, 21ba7085", text: "3 replies left the owner with no next step", fault: true },
+  ],
+} as const;
+
 const TRY = { label: "Try the live agent", href: "#demo" };
 
 export const SYSTEMS: { label: string; headline: string; lede: string; slides: readonly Slide[] } = {
