@@ -188,23 +188,6 @@ body {
   color: var(--ink-2);
 }
 
-/* Three short facts in a row, each under its own hairline. */
-.pb-facts {
-  display: grid;
-  gap: 32px;
-  text-align: left;
-}
-.pb-facts > div {
-  border-top: 1px solid var(--ink);
-  padding-top: 18px;
-}
-@media (min-width: 768px) {
-  .pb-facts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 40px;
-  }
-}
-
 /* A table drawn with hairlines only: who buys, and what exists today. */
 .pb-rows {
   width: 100%;

@@ -1,6 +1,6 @@
 # How we used Merget
 
-Evidence for the submission write-up and for the "How we build it" section on the home page (`src/content/stack.ts`). Figures are as of merge `1593f41` (Dec 3, 2026, 23:35 UTC). Recount before quoting them later.
+Evidence for the submission write-up. The home page no longer shows these figures. Figures are as of merge `1593f41` (Dec 3, 2026, 23:35 UTC). Recount before quoting them later.
 
 ## The claim
 
