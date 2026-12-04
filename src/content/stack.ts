@@ -3,48 +3,64 @@
  * section.
  *
  * SYSTEMS is one carousel slide per technology: a logo from public/logos, a
- * short headline and one sentence. Keep them that short.
+ * headline, two sentences, two points and a link into the demo. Keep the
+ * claims to what the build does.
  */
 
 export type SystemId = "prism" | "merget" | "tavily" | "elevenlabs";
 
-export const SYSTEMS: {
-  label: string;
-  headline: string;
-  lede: string;
-  slides: readonly { id: SystemId; name: string; logo: string; title: string; body: string }[];
-} = {
+type Slide = {
+  id: SystemId;
+  name: string;
+  logo: string;
+  title: string;
+  body: string;
+  points: readonly string[];
+  cta: { label: string; href: string };
+};
+
+const TRY = { label: "Try the live agent", href: "#demo" };
+
+export const SYSTEMS: { label: string; headline: string; lede: string; slides: readonly Slide[] } = {
   label: "Technology",
   headline: "What we used.",
-  lede: "Four event technologies, and the one job each does.",
+  lede: "Four event technologies, and the job each one does when a business owner asks for a quote.",
   slides: [
     {
       id: "prism",
       name: "PRISM",
       logo: "/logos/prism.svg",
       title: "Records every step.",
-      body: "Each model call, tool call and document check is traced, so a broker can replay why a file was held.",
+      body: "Each conversation is one PRISM session. Every model call, tool call and document check is traced, so a broker can replay why a file was held for review.",
+      points: ["One session for each conversation", "Tests written from the appetite guide"],
+      cta: TRY,
     },
     {
       id: "merget",
       name: "Merget",
       logo: "/logos/merget.svg",
-      title: "Merges our agents\u2019 work.",
-      body: "Several coding agents build this at once. One queue orders their pull requests and resolves the conflicts.",
+      title: "Merges our agents’ work.",
+      body: "Several coding agents build this repository at the same time. Merget’s queue puts their pull requests in order, resolves the conflicts between them and runs the checks on the batch.",
+      points: ["Three pull requests through the queue", "One conflict resolved in 4 minutes"],
+      cta: TRY,
     },
     {
       id: "tavily",
       name: "Tavily",
       logo: "/logos/tavily.svg",
       title: "Checks the business is real.",
-      body: "Searches the public web to confirm the business exists and matches the application.",
+      body: "Tavily runs one fixed search of the public web for the business on the application. A source that names the business and its city counts as found. Anything less is inconclusive.",
+      points: ["The broker gets the result, with links to the sources", "Web text is treated as untrusted, like any document"],
+      cta: TRY,
     },
     {
       id: "elevenlabs",
       name: "ElevenLabs",
       logo: "/logos/elevenlabs.svg",
       title: "Gives the agent a voice.",
-      body: "Reads the test call on this page aloud, in a natural voice.",
+      body: "Many owners would rather call than type. ElevenLabs reads the test call on this page aloud, both sides, in natural voices.",
+      points: ["The replies are what the live agent answered", "The same agent and checks sit behind the voice"],
+      cta: { label: "Hear the test call", href: "#listen" },
     },
   ],
 };
