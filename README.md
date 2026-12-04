@@ -4,7 +4,7 @@ Chaser is our entry for the Agents of Risk hackathon.
 
 A retail insurance agency's assistant for new commercial quote requests, by text and voice. A business owner texts or calls; the agent takes the request, explains in plain language which documents the market needs and how to get them, follows up until they arrive, checks each one, checks the risk against the market's written appetite guide, and hands the broker a complete submission to send. It never advises, quotes, binds or declines. See [`docs/JUDGES.md`](docs/JUDGES.md) for who is judging. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
 
-- `/` : the live agent on one synthetic submission, how each event technology is used, and the go-to-market case
+- `/` : the live agent on one synthetic submission, then one short answer to each of the four judging criteria
 - `/evals` : PRISM before/after results
 - `/seed` : runs 49 synthetic conversations through the live agent on Haiku and sends one PRISM trace per turn (`npm run seed:traces` does the same from a terminal)
 - `POST /api/chat` : the agent's public chat endpoint (what PRISM "Test your AI" calls)

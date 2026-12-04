@@ -3,12 +3,11 @@ import Link from "next/link";
 import { LiveAgent } from "@/components/demo/LiveAgent";
 import { SampleCall } from "@/components/SampleCall";
 import { SiteFooter, SiteHeader } from "@/components/site";
-import { StackSection } from "@/components/StackSection";
-import { DEMO, GTM, HOME, LISTEN, type Criterion } from "@/content/home";
+import { CASE, DEMO, HOME, LISTEN, type Criterion } from "@/content/home";
 
 const SECTION = "pb-container scroll-mt-24 pt-24 sm:pt-36";
 
-/** The home page: the live agent, how each technology is used, and the go-to-market case. */
+/** The home page: the live agent, then one short answer to each judging criterion. */
 export default function Home() {
   return (
     <>
@@ -36,28 +35,22 @@ export default function Home() {
           <div id="listen" className="mt-16 scroll-mt-24 sm:mt-20">
             <p className="pb-label">{LISTEN.label}</p>
             <h3 className="pb-h3 mt-3 max-w-[20ch]">{LISTEN.headline}</h3>
-            <p className="pb-body mt-5 max-w-[38em]">{LISTEN.body}</p>
-            <div className="mt-10 sm:mt-12">
+            <div className="mt-8 sm:mt-10">
               <SampleCall />
             </div>
           </div>
           <p className="pb-small mt-6 max-w-[52em]">{DEMO.note}</p>
         </section>
 
-        {/* 2. How each technology is used */}
-        <StackSection />
-
-        {/* 3. Go to market, against the judging criteria */}
-        <section id="go-to-market" className={SECTION}>
-          <p className="pb-label">{GTM.label}</p>
-          <h2 className="pb-h2 mt-3 max-w-[18ch]">{GTM.headline}</h2>
-          <p className="pb-lede mt-5 max-w-[32em]">{GTM.lede}</p>
-          <div className="mt-12 grid gap-5 sm:mt-16 md:grid-cols-2">
-            {GTM.criteria.map((item: Criterion) => (
+        {/* 2. The four judging criteria, one short answer each */}
+        <section id="case" className={SECTION}>
+          <p className="pb-label">{CASE.label}</p>
+          <h2 className="pb-h2 mt-3 max-w-[18ch]">{CASE.headline}</h2>
+          <div className="mt-10 grid gap-5 sm:mt-12 md:grid-cols-2">
+            {CASE.criteria.map((item: Criterion) => (
               <div key={item.label} className="pb-card p-7 sm:p-9">
                 <p className="pb-label">{item.label}</p>
                 <h3 className="pb-h3 mt-2">{item.title}</h3>
-                <p className="pb-body mt-3">{item.body}</p>
                 <ul className="pb-points" aria-label={item.label}>
                   {item.points.map((point) => (
                     <li key={point}>{point}</li>
@@ -68,15 +61,6 @@ export default function Home() {
                     {item.link.label} <span aria-hidden="true">→</span>
                   </Link>
                 )}
-              </div>
-            ))}
-          </div>
-          <h3 className="pb-h3 mt-16 sm:mt-20">{GTM.rollout.title}</h3>
-          <div className="pb-facts mt-8">
-            {GTM.rollout.stages.map((stage) => (
-              <div key={stage.title}>
-                <h4 className="pb-h4">{stage.title}</h4>
-                <p className="pb-small mt-2">{stage.body}</p>
               </div>
             ))}
           </div>

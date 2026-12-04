@@ -13,8 +13,7 @@ export function Logo() {
 }
 
 const LINKS = [
-  { href: "/#technology", label: "Technology" },
-  { href: "/#go-to-market", label: "Go to market" },
+  { href: "/#case", label: "The case" },
   { href: "/evals", label: "Test results" },
 ] as const;
 
