@@ -100,9 +100,9 @@ export const SYSTEMS: {
       name: "ElevenLabs",
       kind: "Optional",
       intake:
-        "A real phone line and a natural voice for owners. The demo takes and plays voice messages with the browser’s own speech, through the same agent and checks.",
-      status: "Not in use",
-      detail: "Voice messages work in the demo without it; PRISM tests the text endpoint.",
+        "A real phone line and a natural voice for owners. The test call on this page is read aloud by ElevenLabs. The live demo takes and plays voice messages with the browser’s own speech, through the same agent and checks.",
+      status: "In use",
+      detail: "Voices the recorded test call. Not yet the voice of the live demo; PRISM tests the text endpoint.",
     },
     {
       name: "Block Convey models",

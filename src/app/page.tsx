@@ -2,9 +2,10 @@ import Link from "next/link";
 
 import { CloseArt, FeatureArt } from "@/components/feature-art";
 import { RoiCalculator } from "@/components/RoiCalculator";
+import { SampleCall } from "@/components/SampleCall";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { StackSection } from "@/components/StackSection";
-import { BUYERS, CLOSE, DEMO, FEATURES, HOME, OPEN_QUESTIONS, PROBLEM, PRODUCTION, ROI, STEPS_HEADLINE, STEPS_LEDE, TRUST, VALUE } from "@/content/home";
+import { BUYERS, CLOSE, DEMO, FEATURES, HOME, LISTEN, OPEN_QUESTIONS, PROBLEM, PRODUCTION, ROI, STEPS_HEADLINE, STEPS_LEDE, TRUST, VALUE } from "@/content/home";
 
 /** A section's opening: a quiet label, the headline, then one line under it. */
 function Intro({ label, headline, lede, measure = "20ch" }: { label?: string; headline: string; lede?: string; measure?: string }) {
@@ -65,6 +66,16 @@ export default function Home() {
             </dl>
           </div>
           <p className="pb-small mx-auto mt-5 max-w-[44em] text-center">{HOME.demoNote}</p>
+        </section>
+
+        {/* A test call with the live agent, read aloud */}
+        <section id="listen" className="pb-container scroll-mt-24 pt-24 text-center sm:pt-36">
+          <p className="pb-label">{LISTEN.label}</p>
+          <h2 className="pb-h2 mx-auto mt-3 max-w-[20ch]">{LISTEN.headline}</h2>
+          <p className="pb-body mx-auto mt-5 max-w-[38em]">{LISTEN.body}</p>
+          <div className="mt-12 sm:mt-16">
+            <SampleCall />
+          </div>
         </section>
 
         {/* Why the waiting is the problem */}

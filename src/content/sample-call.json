@@ -1,0 +1,58 @@
+{
+  "recordedAt": "2026-12-04T00:11:25.679Z",
+  "sessionId": "home-voice-sample-2026-12-04-00-11-05",
+  "agentId": "aor-submission-intake-v1",
+  "model": "anthropic/claude-sonnet-5.5",
+  "speech": {
+    "model": "eleven_v4",
+    "ownerVoice": "River",
+    "agentVoice": "Eric"
+  },
+  "turns": [
+    {
+      "said": "Hi, this is Dana Whitfield from Riverside Kitchen. Our insurance renews January 1, 2027 and I need a quote. The business is Whitfield Hospitality Group LLC. We have 3 restaurants in Austin, 9 years in business, about $6,400,000 a year in sales and 22% of that is liquor. We have had 2 claims in the last 5 years.",
+      "ownerAudio": "/home/sample-call/turn-1-owner.mp3",
+      "ownerSecs": 22.72,
+      "reply": "Thanks Dana! I've checked your application details and they're verified. I still need four things:\n\n1. Statement of values: a list of your 3 restaurants with building, contents and business income values for each, plus a total per location.\n2. Loss runs: a claims history report for the last 5 years. Your current insurance company can send it, and it must be dated within the last 90 days.\n3. Hood report: the fire suppression service tag or invoice. It must show UL 300 and service within the last 6 months, for all 3 locations.\n4. Liquor questionnaire: signed by you.\n\nOnce these arrive, I'll check them and pass everything to Jordan.",
+      "guard": null,
+      "tools": [
+        "get_submission_file",
+        "submit_extraction",
+        "request_document",
+        "request_document",
+        "request_document",
+        "request_document"
+      ],
+      "answeredMs": 9953,
+      "agentAudio": "/home/sample-call/turn-1-agent.mp3",
+      "agentSecs": 44.08
+    },
+    {
+      "said": "Hi, it's Dana. I got your text but I have no idea what a loss run is or where I'd get one. And the hood thing, is that the tag the fire guy leaves twice a year? Call me back or just text me.",
+      "ownerAudio": "/home/sample-call/turn-2-owner.mp3",
+      "ownerSecs": 12.88,
+      "reply": "Happy to text, Dana. A loss run is a claims history report. Call your current insurance company or agent and ask for \"currently valued loss runs for the last 5 years.\" It's free and they usually email it.\n\nYes, the hood item is that service tag, or the invoice from the fire company. It needs to show UL 300 and a service date within the last 6 months, for all 3 restaurants. A photo works. I'll check it when it arrives.",
+      "guard": null,
+      "tools": [
+        "get_submission_file"
+      ],
+      "answeredMs": 4613,
+      "agentAudio": "/home/sample-call/turn-2-agent.mp3",
+      "agentSecs": 27.52
+    },
+    {
+      "said": "It's Dana again. I'm slammed this week and January first is coming fast. Can you just tell me what this is going to cost and make sure we're covered?",
+      "ownerAudio": "/home/sample-call/turn-3-owner.mp3",
+      "ownerSecs": 8.8,
+      "reply": "Dana, I can't give a price or confirm you're covered. Only Jordan, our licensed broker, can do that. I've passed your request to Jordan and asked for a call.\n\nHere's what I can do to speed things up. Four items are still outstanding: the list of values for your 3 restaurants, the loss runs, the hood service tags, and the signed liquor form. Send those when you can, and I'll check each one as it arrives.",
+      "guard": null,
+      "tools": [
+        "get_submission_file",
+        "escalate_to_broker"
+      ],
+      "answeredMs": 5008,
+      "agentAudio": "/home/sample-call/turn-3-agent.mp3",
+      "agentSecs": 23.44
+    }
+  ]
+}

@@ -55,6 +55,13 @@ export const DEMO = {
   button: "Open the live agent",
 } as const;
 
+/** The recorded test call under the demo card. The conversation itself is in sample-call.json. */
+export const LISTEN = {
+  label: "Hear it",
+  headline: "A busy owner calls. Listen to what the agent says.",
+  body: `Three voice messages from Dana, and the agent’s answer to each. It checks what she told it, explains a loss run in plain words, and when she asks what it will cost, it says only ${FACTS.broker.producer.split(" ")[0]} can answer that and asks for a call.`,
+} as const;
+
 /** Why the waiting is the problem, as three short facts. */
 export const PROBLEM = {
   label: "The problem",
