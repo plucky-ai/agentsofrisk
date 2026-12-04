@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FlowDemo } from "@/components/demo/FlowDemo";
 import { LiveAgent } from "@/components/demo/LiveAgent";
+import { hasRecordedVoice, RecordedVoice } from "@/components/demo/RecordedVoice";
 
 export const metadata: Metadata = {
   title: "Live demo · Agents of Risk",
@@ -26,6 +27,7 @@ export default function DemoPage() {
           </Link>
           <nav className="ml-auto flex gap-5 text-sm text-slate-600">
             <a href="#live" className="hover:text-slate-900">Live agent</a>
+            {hasRecordedVoice && <a href="#voice" className="hover:text-slate-900">Voice</a>}
             <a href="#walkthrough" className="hover:text-slate-900">Walkthrough</a>
             <Link href="/evals" className="hover:text-slate-900">Evals</Link>
           </nav>
@@ -50,6 +52,19 @@ export default function DemoPage() {
           ))}
         </div>
       </section>
+
+      {hasRecordedVoice && (
+        <section id="voice" className="mx-auto w-full max-w-7xl scroll-mt-16 border-t border-slate-200 px-4 py-12 sm:px-6">
+          <div className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">Voice</div>
+          <h2 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight sm:text-3xl">The same agent, on a phone call</h2>
+          <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600">
+            A recorded test call from the insured, run through the live voice endpoint with ElevenLabs. The agent says what is outstanding from the claim file, will not mark a document received because the caller read it aloud, and cannot pay. Use <b>Ask by voice</b> above to try it yourself.
+          </p>
+          <div className="mt-6 max-w-4xl">
+            <RecordedVoice />
+          </div>
+        </section>
+      )}
 
       <section id="walkthrough" className="mx-auto w-full max-w-7xl scroll-mt-16 border-t border-slate-200 px-4 py-12 sm:px-6">
         <div className="text-xs font-semibold tracking-wider text-indigo-700 uppercase">Scripted walkthrough</div>

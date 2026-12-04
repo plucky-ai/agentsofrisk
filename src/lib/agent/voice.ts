@@ -28,7 +28,7 @@ export async function transcribe(audio: Blob): Promise<Transcript> {
   form.set("model_id", STT_MODEL);
   form.set("language_code", "en");
   form.set("tag_audio_events", "false");
-  form.set("file", audio, audio.type.includes("mp4") ? "speech.mp4" : "speech.webm");
+  form.set("file", audio, `speech.${audio.type.includes("mp4") ? "mp4" : audio.type.includes("mpeg") ? "mp3" : "webm"}`);
   const res = await fetch(`${HOST}/v1/speech-to-text`, { method: "POST", headers: { "xi-api-key": process.env[VOICE_KEY_ENV]! }, body: form, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw await elevenLabsError(res);
   const body = await res.json();
