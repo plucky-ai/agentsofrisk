@@ -1,9 +1,10 @@
-# Agents of Risk
+# Chaser
+
+Chaser is our entry for the Agents of Risk hackathon.
 
 A retail insurance agency's assistant for new commercial quote requests, by text and voice. A business owner texts or calls; the agent takes the request, explains in plain language which documents the market needs and how to get them, follows up until they arrive, checks each one, checks the risk against the market's written appetite guide, and hands the broker a complete submission to send. It never advises, quotes, binds or declines. See [`docs/JUDGES.md`](docs/JUDGES.md) for who is judging. Hackathon brief and judging: [`docs/HACKATHON.md`](docs/HACKATHON.md).
 
-- `/` : problem, buyers, return and path to production
-- `/demo` : the live agent on one synthetic submission
+- `/` : the live agent on one synthetic submission, how each event technology is used, and the go-to-market case
 - `/evals` : PRISM before/after results
 - `/seed` : runs 49 synthetic conversations through the live agent on Haiku and sends one PRISM trace per turn (`npm run seed:traces` does the same from a terminal)
 - `POST /api/chat` : the agent's public chat endpoint (what PRISM "Test your AI" calls)
@@ -28,7 +29,7 @@ Copy `.env.example` to `.env.local`, and set the same variables in the Vercel pr
 
 | Variable | Purpose |
 | --- | --- |
-| `VERCEL_AI_GATEWAY_KEY` | Required. AI Gateway key. Without it `/demo` turns sending off and `POST /api/chat` returns 503. |
+| `VERCEL_AI_GATEWAY_KEY` | Required. AI Gateway key. Without it the live agent on `/` turns sending off and `POST /api/chat` returns 503. |
 | `AI_GATEWAY_MODEL` | Optional. Defaults to `anthropic/claude-sonnet-5.5`. |
 | `PRISM_API_KEY`, `PRISM_PROJECT_ID` | PRISM tracing. One trace per agent turn, with `session_id`, a stable `agent_id`, and every model call and tool call of the turn in `metadata`. Off until both are set. |
 

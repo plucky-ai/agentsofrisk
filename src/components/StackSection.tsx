@@ -1,52 +1,22 @@
-import { BUILD, SYSTEMS } from "@/content/stack";
+import { MERGET, SYSTEMS } from "@/content/stack";
 
 /**
- * How the project is built: what Merget's queue merged in the first two
- * hours, and what each event system does in commercial submission intake.
+ * How each event technology is used in submission intake and whether it runs
+ * today, then what Merget's queue merged in the first two hours.
  */
 export function StackSection() {
   return (
-    <section id="stack" className="pb-container scroll-mt-24 pt-24 sm:pt-36">
-      <p className="pb-label">{BUILD.label}</p>
-      <h2 className="pb-h2 mt-3 max-w-[18ch]">{BUILD.headline}</h2>
-      <p className="pb-lede mt-5 max-w-[32em]">{BUILD.lede}</p>
+    <section id="technology" className="pb-container scroll-mt-24 pt-24 sm:pt-36">
+      <p className="pb-label">{SYSTEMS.label}</p>
+      <h2 className="pb-h2 mt-3 max-w-[18ch]">{SYSTEMS.headline}</h2>
+      <p className="pb-lede mt-5 max-w-[32em]">{SYSTEMS.lede}</p>
 
-      <div className="pb-facts mt-12 sm:mt-16">
-        {BUILD.facts.map((fact) => (
-          <div key={fact.figure}>
-            <p className="pb-h3">{fact.figure}</p>
-            <h3 className="pb-h4 mt-3">{fact.title}</h3>
-            <p className="pb-small mt-2">{fact.body}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-16 grid gap-12 sm:mt-20 md:grid-cols-2 md:gap-16">
-        <div>
-          <h3 className="pb-h3">{BUILD.safety.title}</h3>
-          <ul className="pb-points">
-            {BUILD.safety.points.map((point) => (
-              <li key={point.title}>
-                {point.title}
-                <span>{point.body}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3 className="pb-h3">{BUILD.whyIntake.title}</h3>
-          <p className="pb-body mt-6">{BUILD.whyIntake.body}</p>
-        </div>
-      </div>
-
-      <h3 className="pb-h3 mt-16 sm:mt-20">{SYSTEMS.headline}</h3>
-      <p className="pb-body mt-3 max-w-[38em]">{SYSTEMS.lede}</p>
-      <div className="mt-8 overflow-x-auto">
+      <div className="mt-12 overflow-x-auto sm:mt-16">
         <table className="pb-rows min-w-[760px]">
           <thead>
             <tr>
-              <th className="w-[20%]">System</th>
-              <th>In submission intake</th>
+              <th className="w-[20%]">Technology</th>
+              <th>What it does here</th>
               <th className="w-[28%]">Today</th>
             </tr>
           </thead>
@@ -69,6 +39,18 @@ export function StackSection() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <h3 className="pb-h3 mt-16 sm:mt-20">{MERGET.title}</h3>
+      <p className="pb-body mt-3 max-w-[38em]">{MERGET.body}</p>
+      <div className="pb-facts mt-8">
+        {MERGET.facts.map((fact) => (
+          <div key={fact.figure}>
+            <p className="pb-h3">{fact.figure}</p>
+            <h4 className="pb-h4 mt-3">{fact.title}</h4>
+            <p className="pb-small mt-2">{fact.body}</p>
+          </div>
+        ))}
       </div>
     </section>
   );

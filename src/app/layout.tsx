@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  // Other pages set only their own name and get "Name | Agents of Risk".
-  title: { default: SEO_TITLE, template: "%s | Agents of Risk" },
+  // Other pages set only their own name and get "Name | Chaser".
+  title: { default: SEO_TITLE, template: "%s | Chaser" },
   description: HOME.lede,
 };
 
