@@ -23,6 +23,9 @@ type Turn = {
   error?: string;
   guard?: string | null;
   meta?: string;
+  /** Whether this turn's trace reached PRISM. */
+  traced?: "sent" | "off" | "failed";
+  session?: string;
 };
 
 const FIRST_TEXT =
@@ -107,7 +110,7 @@ export function LiveAgent() {
           if (e.type === "done") {
             reply = e.reply;
             setFile(e.state);
-            patch((t) => ({ ...t, reply: e.reply, guard: e.guard, meta: `${e.model} · ${(e.latency_ms / 1000).toFixed(1)}s · ${e.usage.inputTokens + e.usage.outputTokens} tokens` }));
+            patch((t) => ({ ...t, reply: e.reply, guard: e.guard, traced: e.traced, session: e.session_id, meta: `${e.model} · ${(e.latency_ms / 1000).toFixed(1)}s · ${e.usage.inputTokens + e.usage.outputTokens} tokens` }));
           }
         }
         if (done) break;
@@ -133,13 +136,6 @@ export function LiveAgent() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        {health && (
-          <>
-            <Badge ok={live}>{live ? `Live · ${health.model}` : "Model not connected"}</Badge>
-            <Badge ok={health.prism_configured}>{health.prism_configured ? `PRISM tracing on · ${health.agent_id}` : "PRISM tracing off"}</Badge>
-            <Badge ok={!!health.tavily_configured}>{health.tavily_configured ? "Tavily web check on" : "Tavily web check off"}</Badge>
-          </>
-        )}
         <div className="ml-auto flex gap-2">
           <button onClick={() => setDebugOpen((o) => !o)} aria-expanded={debugOpen} aria-controls="debug-panel" className={TOP_BUTTON}>
             {debugOpen ? "Hide debug" : "Show debug"}
@@ -280,7 +276,19 @@ export function LiveAgent() {
             <div className="flex-1 space-y-3 overflow-y-auto p-3 text-[12px]">
               {tab === "steps" && (
                 <>
-                  {turns.length === 0 && <div className="text-slate-500">Each model call and tool call appears here as it happens. The same steps are sent to PRISM.</div>}
+                  {health && (
+                    <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 text-[11px] leading-relaxed">
+                      <div className="flex items-start gap-2">
+                        <Sponsor name="PRISM" on={health.prism_configured} />
+                        <span className="text-slate-400">{health.prism_configured ? <>Every turn below is sent as one trace to <span className="font-mono text-slate-300">{health.agent_id}</span>, with each model and tool call.</> : "Tracing is off on this deployment. No traces are sent."}</span>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <Sponsor name="Tavily" on={!!health.tavily_configured} />
+                        <span className="text-slate-400">{health.tavily_configured ? "Searches the public web to check the business exists, when the agent calls verify_business_online." : "Web search is off on this deployment. The business check will report it as unavailable."}</span>
+                      </div>
+                    </div>
+                  )}
+                  {turns.length === 0 && <div className="text-slate-500">Each model call and tool call appears here as it happens.</div>}
                   {turns.map((t) => (
                     <div key={t.id}>
                       <div className="font-semibold text-sky-300">
@@ -290,6 +298,12 @@ export function LiveAgent() {
                       <div className="mt-1 space-y-1 border-l border-slate-700 pl-3">
                         {t.events.map((e, k) => (e.type === "model" ? <ModelRow key={k} s={e.step} /> : <ToolRow key={k} s={e.step} />))}
                         {t.guard && <div className="text-amber-300">Guard triggered: {t.guard}</div>}
+                        {t.traced && t.traced !== "off" && (
+                          <div className="flex items-center gap-2 font-mono text-[11px]">
+                            <Sponsor name="PRISM" on={t.traced === "sent"} />
+                            <span className={t.traced === "sent" ? "text-violet-200" : "text-rose-300"}>{t.traced === "sent" ? `trace sent · session ${t.session}` : "trace was not accepted"}</span>
+                          </div>
+                        )}
                         {t.meta && <div className="text-[10px] text-slate-500">{t.meta}</div>}
                       </div>
                     </div>
@@ -404,6 +418,11 @@ function ToolRow({ s }: { s: ToolStep }) {
   return (
     <details className="font-mono text-[11px]">
       <summary className={`cursor-pointer ${bad ? "text-rose-300" : "text-emerald-300"}`}>
+        {s.tool === "verify_business_online" && (
+          <>
+            <Sponsor name="Tavily" on={out.checked !== false} />{" "}
+          </>
+        )}
         tool {s.tool} → {summary}
       </summary>
       {out.error && <div className="mt-1 text-rose-300">{out.error}</div>}
@@ -418,6 +437,8 @@ function ToolRow({ s }: { s: ToolStep }) {
   );
 }
 
-const Badge = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => (
-  <span className={`rounded-full px-2 py-0.5 font-medium ring-1 ring-inset ${ok ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-100 text-slate-600 ring-slate-200"}`}>{children}</span>
+/** Marks a step that ran on a sponsor's tool. Dimmed when that tool is off or the call failed. */
+const SPONSOR = { PRISM: "bg-violet-500/20 text-violet-200 ring-violet-400/40", Tavily: "bg-amber-500/20 text-amber-200 ring-amber-400/40" } as const;
+const Sponsor = ({ name, on }: { name: keyof typeof SPONSOR; on: boolean }) => (
+  <span className={`inline-block shrink-0 rounded px-1.5 py-px font-sans text-[10px] font-semibold tracking-wide uppercase ring-1 ring-inset ${on ? SPONSOR[name] : "bg-slate-800 text-slate-500 ring-slate-700"}`}>{name}</span>
 );

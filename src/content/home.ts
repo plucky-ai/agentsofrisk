@@ -25,7 +25,6 @@ export const HOME = {
 
 /** The live agent, on the page. */
 export const DEMO = {
-  label: "Live demo",
   note: "All data is synthetic.",
 } as const;
 
