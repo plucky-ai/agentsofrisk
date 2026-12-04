@@ -171,7 +171,7 @@ export function LiveAgent() {
       )}
       {healthError && <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800">Could not reach /api/chat to check the agent. Reload to try again.</div>}
 
-      <div className="mt-4 grid items-center gap-6 lg:grid-cols-[400px_minmax(0,1fr)_400px]">
+      <div className={`mt-4 grid items-center gap-6 ${running ? "lg:grid-cols-[400px_minmax(0,1fr)_400px]" : "justify-center lg:grid-cols-[400px_auto_320px]"}`}>
         {/* The owner's phone, texting */}
         {running !== "talk" && (
           <Phone label="Text">
@@ -391,7 +391,7 @@ export function LiveAgent() {
         {running !== "text" && (
           <div className="mx-auto flex w-full max-w-[400px] flex-col items-center py-6">
             <div className="text-sm font-semibold text-slate-900">Talk {FACTS.broker.agency}</div>
-            <div className="mb-8 text-[11px] text-slate-500">You are {FACTS.insured.contact}, a restaurant owner</div>
+            <div className="mb-5 text-[11px] text-slate-500">You are {FACTS.insured.contact}, a restaurant owner</div>
             {/* Both stay mounted, so a tap on one's button can start the other at once. */}
             <div className={talkSide === "live" ? "" : "hidden"}>
               <LiveCall

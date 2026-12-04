@@ -89,19 +89,15 @@ export function RecordedCall({ ref, live, onLive, onPlaying }: { /** Lets the li
               ]
         }
       />
-      <div className="mt-6 text-sm font-medium text-slate-900" aria-live="polite">
+      <div className="mt-4 text-sm font-medium text-slate-900" aria-live="polite">
         {status}
       </div>
-      <div className="mt-1 text-[11px] text-slate-500">{now ? "A recording. Both voices are ElevenLabs." : (live ?? "▶ plays a recording. 🎙 is a live call. Both voices are ElevenLabs.")}</div>
       {now && (
-        <div className="mt-4 max-w-sm text-left text-[12px] leading-snug whitespace-pre-line text-slate-900">
+        <div className="mt-3 max-w-sm text-left text-[12px] leading-snug whitespace-pre-line text-slate-900">
           <span className="font-semibold">{now.name}:</span> {now.text}
           {now.steps.length > 0 && <div className="mt-1.5 text-[11px] text-slate-500">{now.steps.join(" · ")}</div>}
         </div>
       )}
-      <div className="mt-4 max-w-sm text-[11px] leading-relaxed text-slate-500">
-        A test call, not a customer. Dana&apos;s side is a script. The assistant&apos;s replies are what the live agent answered to those messages on {DATE}, unedited. The business and the people are fictional.
-      </div>
     </div>
   );
 }

@@ -289,10 +289,9 @@ export function LiveCall({
             : [{ icon: ICON[phase], label: PHASE[phase], onClick: tapOrb, disabled: phase === "thinking" }]
         }
       />
-      <div className="mt-6 text-sm font-medium text-slate-900" aria-live="polite">
+      <div className="mt-4 text-sm font-medium text-slate-900" aria-live="polite">
         {PHASE[phase]}
       </div>
-      <div className="mt-1 text-[11px] text-slate-500">Live. ElevenLabs hears you and speaks the agent&apos;s reply.</div>
       {inCall && (
         <button onClick={endCall} className="mt-3 inline-flex h-9 shrink-0 items-center rounded-full bg-rose-600 px-4 text-xs font-medium text-white">
           End call
@@ -304,31 +303,26 @@ export function LiveCall({
         </div>
       )}
 
-      <div className="mt-4 w-full max-w-sm space-y-2 text-left text-[12px] leading-snug">
-        {last && (
-          <>
-            <div className="text-slate-500">
-              <span className="font-semibold text-slate-700">You said:</span> {last.shown}
+      {last && (
+        <div className="mt-3 w-full max-w-sm space-y-2 text-left text-[12px] leading-snug">
+          <div className="text-slate-500">
+            <span className="font-semibold text-slate-700">You said:</span> {last.shown}
+          </div>
+          {last.reply && (
+            <div className="whitespace-pre-line text-slate-900">
+              <span className="font-semibold">Agency:</span> {last.reply}
             </div>
-            {last.reply && (
-              <div className="whitespace-pre-line text-slate-900">
-                <span className="font-semibold">Agency:</span> {last.reply}
-              </div>
-            )}
-            {last.error && <div className="text-rose-700">{last.error}</div>}
-          </>
-        )}
-      </div>
-
-      <div className="mt-4 w-full max-w-sm">
-        <div className="text-[11px] text-slate-500">No microphone? Send what a busy owner would say. The reply is still spoken live.</div>
-        <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-          {SAMPLES.map((v, k) => (
-            <button key={v} onClick={() => say(v)} disabled={!can || busy || phase !== "idle"} title={v} className="shrink-0 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-40">
-              🎙 Sample message {k + 1}
-            </button>
-          ))}
+          )}
+          {last.error && <div className="text-rose-700">{last.error}</div>}
         </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+        {SAMPLES.map((v, k) => (
+          <button key={v} onClick={() => say(v)} disabled={!can || busy || phase !== "idle"} title={v} className="shrink-0 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+            🎙 Sample message {k + 1}
+          </button>
+        ))}
       </div>
     </div>
   );
